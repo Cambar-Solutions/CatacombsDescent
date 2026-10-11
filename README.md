@@ -1,0 +1,69 @@
+# As Above, So Below: Descenso — CatacombsDescent
+
+Survival horror en primera persona en las catacumbas de París. Desciende buscando la
+Piedra Filosofal; la única salida es hacia el fondo. Basado en el GDD del equipo
+(*Así en la Tierra como en el Infierno* / *As Above, So Below*).
+
+## Requisitos
+
+- **Unity 6000.6.0f1** (exacta — el proyecto usa URP y el Input System).
+- Abrir el proyecto con Unity Hub y cargar la escena **`Assets/_Game/Scenes/Catacombs.unity`**.
+- Darle **Play** ▶. El juego arranca en el menú principal.
+
+## Controles
+
+| Acción | Tecla |
+|---|---|
+| Moverse | WASD |
+| Cámara | Mouse |
+| Correr | Shift |
+| Agacharse / esconderse | C |
+| Gatear | Ctrl |
+| Linterna on/off | F |
+| Pausa | ESC |
+
+## Loop de juego (MVP)
+
+- **Objetivo:** descender por los 6 niveles hasta *El Fondo* (la cámara ritual) → **victoria**.
+- **Linterna con aceite:** se agota con el tiempo; recoge bidones de aceite para recargarla.
+  La luz se atenúa gradualmente conforme baja el aceite.
+- **Cordura:** baja en la oscuridad, se recupera con luz. Si llega a 0 → **game over**.
+- **El Perseguidor:** una figura que te acecha en la oscuridad y mata al contacto. La luz
+  de la linterna lo repele; esconderse (C) rompe la persecución.
+- **Descenso irreversible:** el túnel colapsa detrás de ti y los pozos se sellan.
+
+## Sistemas (código)
+
+Todo en `Assets/_Game/Scripts/`:
+
+- `Systems/GameManager.cs` — máquina de estados (menú / jugando / pausa / game over / victoria).
+- `Systems/GameUI.cs` — pantallas (IMGUI).
+- `Systems/VictoryTrigger.cs` — detecta la llegada al fondo.
+- `Systems/SanitySystem.cs` — cordura.
+- `Systems/CrouchHide.cs` — agacharse / gatear / esconderse.
+- `Systems/Pursuer.cs` — enemigo que persigue.
+- `OilLamp.cs`, `OilPickup.cs`, `LampHud.cs` — linterna, aceite y HUD.
+- `Systems/DescentDirector.cs` — descenso irreversible.
+- `Generation/` — generación procedural de las catacumbas.
+
+La escena se arma proceduralmente. Para regenerarla: menú de Unity
+`Catacombs → Generate Scene`, o por CLI:
+
+```
+Unity.exe -batchmode -quit -projectPath . -executeMethod CatacombsDescent.EditorTools.CatacombsSceneGenerator.GenerateFromCLI
+```
+
+## Pruebas (headless)
+
+```
+# Smoke test del loop de juego (entra a playmode, valida sistemas y estados)
+Unity.exe -batchmode -projectPath . -executeMethod CatacombsDescent.EditorTools.MvpSmokeTest.Run
+
+# Build ejecutable de Windows (sale en Build/Windows/)
+Unity.exe -batchmode -projectPath . -executeMethod CatacombsDescent.EditorTools.GameBuilder.BuildWindows
+```
+
+## Equipo
+
+Erick Garcia Salgado · Isaac Jimenez Barcelata · Ximena Pulido Gutierrez ·
+Angel Santiago Murga Arcos · Alicia Fernanda Ramirez Lopez · Jonathan Ocampo Flores

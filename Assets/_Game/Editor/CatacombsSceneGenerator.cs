@@ -147,6 +147,28 @@ namespace CatacombsDescent.EditorTools
             var stalker = stalkerGo.AddComponent<StalkerShadow>();
             stalker.Configure(builder.seed ^ 0x5A17C6, new Color(0.02f, 0.02f, 0.03f));
 
+            // ---- MVP game systems ----
+            // Core game loop: states (menu/playing/paused/gameover/victory),
+            // cursor + timeScale handling, Esc to pause.
+            var gm = new GameObject("GameManager").AddComponent<GameManager>();
+            gm.autoStart = false; // start at the main menu, per the GDD screen flow
+
+            // On-screen screens (main menu, pause, game over, victory) via IMGUI.
+            gm.gameObject.AddComponent<GameUI>();
+
+            // Victory when the player reaches the ritual chamber (TheBottom).
+            playerGo.AddComponent<VictoryTrigger>();
+
+            // Survival: sanity drains in darkness and ends the run at zero.
+            playerGo.AddComponent<SanitySystem>();
+
+            // Survival: crouch/hide (C) + crawl (Ctrl). Breaks pursuit when hiding.
+            playerGo.AddComponent<CrouchHide>();
+
+            // Real threat: a figure that hunts you in the dark and kills on contact,
+            // repelled by torchlight, loses you when you hide.
+            new GameObject("Pursuer").AddComponent<Pursuer>();
+
             if (!Directory.Exists("Assets/_Game/Scenes")) Directory.CreateDirectory("Assets/_Game/Scenes");
             EditorSceneManager.SaveScene(scene, ScenePath);
             AssetDatabase.SaveAssets();

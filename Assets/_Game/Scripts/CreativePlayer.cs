@@ -48,6 +48,15 @@ namespace CatacombsDescent
 
         void Update()
         {
+            // Stay fully inert outside active play (menu/pause/game-over/victory),
+            // so we never fight the menu for the cursor. GameManager may not exist
+            // in test scenes, so a missing one is treated as "allowed to run".
+            if (!GameManager.IsPlaying && GameManager.Instance != null)
+            {
+                if (_cursorLocked) LockCursor(false);
+                return;
+            }
+
             HandleCursor();
             if (_cursorLocked) Look();
             Move();
@@ -56,7 +65,8 @@ namespace CatacombsDescent
 
         void HandleCursor()
         {
-            if (Input.GetKeyDown(KeyCode.Escape)) LockCursor(false);
+            // Escape is owned by GameManager (pause). We only re-capture the
+            // cursor on click when it was freed.
             if (Input.GetMouseButtonDown(0) && !_cursorLocked) LockCursor(true);
         }
 
