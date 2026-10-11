@@ -1,0 +1,219 @@
+#if UNITY_EDITOR
+using System.IO;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace CatacombsDescent.EditorTools
+{
+    /// <summary>
+    /// Editor-side generator: builds URP materials from the imported PBR texture
+    /// sets, assembles a playable scene containing the procedural CatacombsBuilder
+    /// plus lighting and a spawn point, and saves it. Exposed as a menu item and
+    /// as a static entry point so it can be driven headless from the Unity CLI:
+    ///
+    ///   unity run --execute-method CatacombsDescent.EditorTools.CatacombsSceneGenerator.GenerateFromCLI
+    /// </summary>
+    public static class CatacombsSceneGenerator
+    {
+        const string TexRoot = "Assets/_Game/Textures";
+        const string MatRoot = "Assets/_Game/Materials";
+        const string ScenePath = "Assets/_Game/Scenes/Catacombs.unity";
+
+        [MenuItem("Catacombs/Generate Scene")]
+        public static void GenerateMenu()
+        {
+            Generate();
+            EditorUtility.DisplayDialog("Catacombs", "Scene generated:\n" + ScenePath, "OK");
+        }
+
+        // Called headless from the CLI (batchmode).
+        public static void GenerateFromCLI()
+        {
+            try
+            {
+                Generate();
+                Debug.Log("[Catacombs] Scene generated OK at " + ScenePath);
+                EditorApplication.Exit(0);
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogError("[Catacombs] Generation failed: " + e);
+                EditorApplication.Exit(1);
+            }
+        }
+
+        static void Generate()
+        {
+            var floorMat = BuildMaterial("PavingStones131", "Mat_Floor");
+            var wallMat = BuildMaterial("Bricks075A", "Mat_Wall");
+            var rockMat = BuildMaterial("Rock030", "Mat_Rock");
+            var boneMat = BuildColorMaterial("Mat_Bone", new Color(0.82f, 0.78f, 0.66f), 0.35f);
+            var candleMat = BuildColorMaterial("Mat_Candle", new Color(0.93f, 0.88f, 0.72f), 0.2f);
+
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+            // Builder
+            var builderGo = new GameObject("Catacombs");
+            var builder = builderGo.AddComponent<CatacombsBuilder>();
+            builder.floorMaterial = floorMat;
+            builder.wallMaterial = wallMat;
+            builder.rockMaterial = rockMat;
+            builder.boneMaterial = boneMat;
+            builder.candleMaterial = candleMat;
+            builder.Build();
+
+            // Ambient / lighting — near-total darkness per GDD. Only the torch
+            // and candles light the tunnels; no ambient fill leaking in.
+            // Kill the default skybox — its procedural sky lit the whole level
+            // even with the lamp off. No sky, black ambient → true darkness.
+            RenderSettings.skybox = null;
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+            RenderSettings.ambientLight = Color.black;
+            RenderSettings.ambientIntensity = 0f;
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.Exponential;
+            RenderSettings.fogDensity = 0.045f;
+            RenderSettings.fogColor = new Color(0.01f, 0.01f, 0.015f);
+
+            // Runtime guard: pin ambient/reflection to black every frame so no URP
+            // default or probe fill re-lights the level. Without the torch, it's dark.
+            new GameObject("DarknessEnforcer").AddComponent<DarknessEnforcer>();
+
+            // Creative-mode first-person player at the spawn.
+            var playerGo = new GameObject("Player");
+            playerGo.tag = "Player";
+            playerGo.transform.position = builder.PlayerSpawn;
+            var cc = playerGo.AddComponent<CharacterController>();
+            cc.height = 1.7f;
+            cc.radius = 0.3f;
+            cc.center = new Vector3(0f, 0.85f, 0f);
+            var player = playerGo.AddComponent<CreativePlayer>();
+            player.flying = false; // start as the character, on foot
+
+            // Irreversible descent + living catacombs: seals the shaft behind the
+            // player and regenerates tunnels left behind so there's no going back.
+            var director = playerGo.AddComponent<DescentDirector>();
+            director.builder = builder;
+            director.player = playerGo.transform;
+
+            var camGo = new GameObject("PlayerCamera");
+            camGo.transform.SetParent(playerGo.transform, false);
+            camGo.transform.localPosition = new Vector3(0f, 1.6f, 0f);
+            var cam = camGo.AddComponent<Camera>();
+            cam.tag = "MainCamera";
+            cam.nearClipPlane = 0.05f;
+            cam.farClipPlane = 300f;
+            camGo.AddComponent<AudioListener>();
+
+            // A warm torch light attached to the camera.
+            var torchGo = new GameObject("Torch");
+            torchGo.transform.SetParent(camGo.transform, false);
+            var torch = torchGo.AddComponent<Light>();
+            torch.type = LightType.Spot;
+            torch.color = new Color(1f, 0.85f, 0.6f);
+            torch.range = 22f;
+            torch.spotAngle = 68f;
+            torch.intensity = 6f;
+            torch.shadows = LightShadows.Soft;
+
+            // Oil lamp — real survival mode: fuel drains, only oil pickups refuel it.
+            var lamp = torchGo.AddComponent<OilLamp>();
+            lamp.infiniteOil = false;
+            lamp.oil = 1f;               // start with a full tank
+            lamp.drainPerSecond = 1f / 300f; // a full tank lasts ~5 min
+            lamp.maxIntensity = 6f;
+            var hud = playerGo.AddComponent<LampHud>();
+            hud.lamp = lamp;
+
+            // Pareidolia horror: faint faces watching from the dark ends of the
+            // tunnels that dissolve as you approach. We only store the params here;
+            // the faces build themselves at runtime with valid materials (materials
+            // made via `new Material` in the editor aren't serialized into a scene).
+            var facesGo = new GameObject("GhostFaces");
+            var faces = facesGo.AddComponent<GhostFaces>();
+            int faceCount = Mathf.Clamp(builder.FaceSpots.Count / 20, 16, 60);
+            faces.Configure(faceCount, builder.seed ^ 0x1F2E3D, new Color(0.86f, 0.84f, 0.80f));
+
+            // Faint, occasional horror sounds (procedural) — whispers/creaks that
+            // often come from behind, so it feels like something follows you.
+            playerGo.AddComponent<HorrorAmbience>();
+
+            // A dark stalking figure that shows at the edge of vision / end of a
+            // tunnel and slips away when looked at. Same deal: configured here,
+            // built at runtime.
+            var stalkerGo = new GameObject("Stalker");
+            var stalker = stalkerGo.AddComponent<StalkerShadow>();
+            stalker.Configure(builder.seed ^ 0x5A17C6, new Color(0.02f, 0.02f, 0.03f));
+
+            if (!Directory.Exists("Assets/_Game/Scenes")) Directory.CreateDirectory("Assets/_Game/Scenes");
+            EditorSceneManager.SaveScene(scene, ScenePath);
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+        }
+
+        // ---- Flat URP material (props: bone, candle) ----
+        static Material BuildColorMaterial(string matName, Color color, float smoothness)
+        {
+            if (!Directory.Exists(MatRoot)) Directory.CreateDirectory(MatRoot);
+            var shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (shader == null) shader = Shader.Find("Standard");
+            var mat = new Material(shader) { name = matName };
+            mat.SetColor("_BaseColor", color);
+            mat.SetColor("_Color", color);
+            mat.SetFloat("_Smoothness", smoothness);
+            var path = $"{MatRoot}/{matName}.mat";
+            AssetDatabase.CreateAsset(mat, path);
+            return mat;
+        }
+
+        // ---- URP material from an ambientCG PBR set ----
+        static Material BuildMaterial(string setFolder, string matName)
+        {
+            if (!Directory.Exists(MatRoot)) Directory.CreateDirectory(MatRoot);
+
+            var shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (shader == null) shader = Shader.Find("Standard");
+            var mat = new Material(shader) { name = matName };
+
+            string folder = $"{TexRoot}/{setFolder}";
+            var color = LoadTex(folder, "_Color", isNormal: false, srgb: true);
+            var normal = LoadTex(folder, "_NormalGL", isNormal: true, srgb: false);
+            var rough = LoadTex(folder, "_Roughness", isNormal: false, srgb: false);
+            var ao = LoadTex(folder, "_AmbientOcclusion", isNormal: false, srgb: false);
+
+            if (color) mat.SetTexture("_BaseMap", color);
+            if (normal) { mat.SetTexture("_BumpMap", normal); mat.EnableKeyword("_NORMALMAP"); }
+            if (ao) { mat.SetTexture("_OcclusionMap", ao); mat.EnableKeyword("_OCCLUSIONMAP"); }
+
+            // URP Lit uses smoothness (invert roughness). Without a metallic/smooth
+            // packed map we just push smoothness down so wet stone isn't glossy.
+            mat.SetFloat("_Smoothness", 0.15f);
+            mat.SetFloat("_WorkflowMode", 1f); // metallic
+
+            string path = $"{MatRoot}/{matName}.mat";
+            AssetDatabase.CreateAsset(mat, path);
+            return mat;
+        }
+
+        static Texture2D LoadTex(string folder, string suffix, bool isNormal, bool srgb)
+        {
+            foreach (var f in Directory.GetFiles(folder, "*.jpg"))
+            {
+                if (!f.Replace('\\', '/').Contains(suffix)) continue;
+                string assetPath = f.Replace('\\', '/');
+                var importer = AssetImporter.GetAtPath(assetPath) as TextureImporter;
+                if (importer != null)
+                {
+                    importer.textureType = isNormal ? TextureImporterType.NormalMap : TextureImporterType.Default;
+                    importer.sRGBTexture = srgb;
+                    importer.SaveAndReimport();
+                }
+                return AssetDatabase.LoadAssetAtPath<Texture2D>(assetPath);
+            }
+            return null;
+        }
+    }
+}
+#endif
