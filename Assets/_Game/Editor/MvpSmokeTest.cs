@@ -112,6 +112,45 @@ namespace CatacombsDescent.EditorTools
                 yield return null;
                 Check(gm.State == GameState.Playing, "ResumeGame -> Playing");
 
+                // --- GDD gameplay objects (LevelDirector) ---
+                int levelCount = builder != null ? builder.Levels.Count : 0;
+                var hatches = Object.FindObjectsByType<DescentHatch>(FindObjectsSortMode.None);
+                Check(hatches.Length == levelCount - 1, $"one hatch per level exit (got {hatches.Length}, want {levelCount - 1})");
+                Check(player != null && player.GetComponent<PlayerInteractor>() != null, "PlayerInteractor on Player");
+                int notes = Object.FindObjectsByType<FlamelNote>(FindObjectsSortMode.None).Length;
+                Check(notes >= levelCount, $"Flamel notes placed (got {notes})");
+
+                var puzzle = Object.FindAnyObjectByType<AlchemyPuzzle>();
+                Check(puzzle != null, "AlchemyPuzzle present");
+                DescentHatch hatch0 = null;
+                foreach (var h in hatches) if (h.fromLevel == 0) hatch0 = h;
+                if (puzzle != null)
+                {
+                    Check(puzzle.hatch != null && puzzle.hatch.locked, "Flamel hatch starts locked");
+                    Check(!puzzle.Solved, "puzzle starts unsolved");
+                    foreach (var d in Object.FindObjectsByType<SymbolDial>(FindObjectsSortMode.None))
+                        d.SetValue(puzzle.TargetFor(d.index));
+                    puzzle.OnDialChanged();
+                    Check(puzzle.Solved && !puzzle.hatch.locked, "mirrored dials solve the puzzle and unlock the hatch");
+                }
+
+                // --- Real descent through the level-0 hatch ---
+                var interactor = player != null ? player.GetComponent<PlayerInteractor>() : null;
+                if (hatch0 != null && interactor != null && levelCount > 1)
+                {
+                    hatch0.Interact(interactor);
+                    float until = Time.realtimeSinceStartup + 3.5f;
+                    while (Time.realtimeSinceStartup < until) yield return null;
+                    float y = player.transform.position.y;
+                    float top1 = builder.Levels[1].TopY;
+                    Check(Mathf.Abs(y - top1) < 3f, $"hatch drops player into level 1 (y={y:F1}, level1 top={top1:F1})");
+                    Check(builder.Levels[1].Sealed, "shaft into level 1 sealed after descending");
+                    Check(HudMessage.Fade < 0.01f, "screen fades back in after descent");
+                }
+                else Fail("no level-0 hatch / interactor to test descent");
+
+                if (gm.State != GameState.Playing) gm.StartGame();
+                yield return null;
                 gm.TriggerGameOver("smoke-test");
                 yield return null;
                 Check(gm.State == GameState.GameOver, $"TriggerGameOver -> GameOver (got {gm.State})");
@@ -157,6 +196,9 @@ namespace CatacombsDescent.EditorTools
         {
             if (type == LogType.Exception || type == LogType.Error)
             {
+                // Unity's own search indexer can throw on a fresh Library; not game code.
+                if ((stackTrace != null && stackTrace.Contains("UnityEditor.Search")) ||
+                    condition.Contains("UnityEditor.Search")) return;
                 // Ignore the benign "reason" game-over log line.
                 _errorCount++;
                 _report.AppendLine("  [LOG " + type + "] " + condition);

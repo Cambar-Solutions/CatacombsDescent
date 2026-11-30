@@ -88,6 +88,8 @@ namespace CatacombsDescent
             public GameObject Shaft;
             public bool Sealed;
             public bool Regenerated;
+            /// <summary>Cells that must never cave in (puzzles, hatch approach).</summary>
+            public readonly HashSet<Vector2Int> Protected = new HashSet<Vector2Int>();
         }
 
         /// <summary>Built levels in descent order. Populated by Build().</summary>
@@ -293,6 +295,7 @@ namespace CatacombsDescent
             // Only collapse actual tunnel; never seal the entrance/exit cells (so
             // the descent stays traversable) and skip already-solid rock.
             if (c == Cell.Rock || c == Cell.Entrance || c == Cell.Exit) return false;
+            if (lref.Protected.Contains(cell)) return false;
 
             // Block spanning the whole cell, floor to ceiling, so it reads as a
             // cave-in and physically walls the tunnel off.
@@ -317,6 +320,42 @@ namespace CatacombsDescent
             // BoxCollider ships with the primitive — that's the wall.
 
             map[cell.x, cell.y] = Cell.Rock; // the plan now agrees: this is stone
+            return true;
+        }
+
+        /// <summary>
+        /// True if turning <paramref name="cell"/> to rock would leave the level
+        /// exit unreachable from <paramref name="from"/>. Used to stop a cave-in
+        /// from soft-locking the player (e.g. after walking into a dead end and
+        /// turning back along the only route).
+        /// </summary>
+        public bool WouldCutOffExit(int levelIndex, Vector2Int cell, Vector2Int from)
+        {
+            if (levelIndex < 0 || levelIndex >= Levels.Count) return false;
+            var res = Levels[levelIndex].Result;
+            var map = res.Map;
+            if (!map.InBounds(from.x, from.y) || !map.IsWalkable(from.x, from.y)) return false;
+            if (from == cell) return true;
+
+            var seen = new bool[map.Width * map.Height];
+            var queue = new Queue<Vector2Int>();
+            queue.Enqueue(from);
+            seen[from.y * map.Width + from.x] = true;
+            while (queue.Count > 0)
+            {
+                var p = queue.Dequeue();
+                if (p == res.Exit) return false;
+                for (int d = 0; d < 4; d++)
+                {
+                    int nx = p.x + (d == 0 ? 1 : d == 1 ? -1 : 0);
+                    int ny = p.y + (d == 2 ? 1 : d == 3 ? -1 : 0);
+                    if (!map.IsWalkable(nx, ny) || (nx == cell.x && ny == cell.y)) continue;
+                    int i = ny * map.Width + nx;
+                    if (seen[i]) continue;
+                    seen[i] = true;
+                    queue.Enqueue(new Vector2Int(nx, ny));
+                }
+            }
             return true;
         }
 

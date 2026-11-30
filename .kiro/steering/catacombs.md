@@ -1,0 +1,12 @@
+# CatacombsDescent: reglas del proyecto
+
+- Juego: survival horror Unity basado en `C:\Users\jonyo\Downloads\GDD_Asi_en_la_Tierra_como_en_el_Infierno.pdf`. Hablar con el usuario en español.
+- Unity del proyecto: 6000.6.0f1. Instalada: 6000.6.8f1 (`C:\Program Files\Unity\Hub\Editor\6000.6.8f1`).
+- NO usar el MCP de Unity. Verificar con `.\tools\unity.ps1 check` (Roslyn, segundos, sin licencia).
+  `compile | scene | smoke` usan Unity batchmode y requieren licencia activa en Unity Hub.
+- Código en `Assets/_Game/Scripts/` (namespace `CatacombsDescent`), editor en `Assets/_Game/Editor/`.
+  UI con IMGUI (`OnGUI`), input legacy (`Input.GetKey`), sin assets externos: todo se crea por código.
+- La escena se arma proceduralmente (`CatacombsBuilder.Build()` en runtime desde `DescentDirector.Start`).
+  Objetos de gameplay nuevos los coloca `Interaction/LevelDirector.cs` (se autoinstala al cargar la escena).
+- 6 niveles = zonas del GDD (`ZoneKind`). Se baja con `DescentHatch` (E) en la celda de salida.
+- Antes de tocar celdas del mapa en runtime: respetar `LevelRef.Protected` y `WouldCutOffExit`.

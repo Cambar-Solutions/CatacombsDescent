@@ -20,6 +20,8 @@ Piedra Filosofal; la única salida es hacia el fondo. Basado en el GDD del equip
 | Agacharse / esconderse | C |
 | Gatear | Ctrl |
 | Linterna on/off | F |
+| Interactuar (trampillas, discos, notas) | E |
+| Inventario / notas | Tab |
 | Pausa | ESC |
 
 ## Loop de juego (MVP)
@@ -31,6 +33,9 @@ Piedra Filosofal; la única salida es hacia el fondo. Basado en el GDD del equip
 - **El Perseguidor:** una figura que te acecha en la oscuridad y mata al contacto. La luz
   de la linterna lo repele; esconderse (C) rompe la persecución.
 - **Descenso irreversible:** el túnel colapsa detrás de ti y los pozos se sellan.
+- **Bajar de nivel:** encuentra la trampilla (V.I.T.R.I.O.L.) en la salida de cada nivel y pulsa E.
+- **Puzzle de la Cámara de Flamel:** la trampilla está sellada. Gira los 4 discos (E) para que muestren los símbolos del techo en orden invertido (como un reflejo). La nota de Flamel da la pista.
+- **Notas:** fragmentos de Scarlett, George y Flamel en cada nivel; se leen en el inventario (Tab).
 
 ## Sistemas (código)
 

@@ -1,0 +1,184 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using CatacombsDescent.Generation;
+
+namespace CatacombsDescent
+{
+    /// <summary>
+    /// Populates the built catacombs with the GDD's gameplay objects once the
+    /// level registry exists: a <see cref="DescentHatch"/> at every exit, the
+    /// alchemical puzzle that locks the Cámara de Flamel, and the Flamel notes
+    /// and story fragments. It also adds the player-side components
+    /// (<see cref="PlayerInteractor"/>). It bootstraps itself on scene load, so
+    /// the saved scene does not need regenerating.
+    /// </summary>
+    [DefaultExecutionOrder(50)] // after DescentDirector (0), which builds Levels
+    public sealed class LevelDirector : MonoBehaviour
+    {
+        public CatacombsBuilder builder;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void Hook()
+        {
+            SceneManager.sceneLoaded -= OnSceneLoaded;
+            SceneManager.sceneLoaded += OnSceneLoaded;
+        }
+
+        static void OnSceneLoaded(Scene scene, LoadSceneMode mode) => EnsureInstalled();
+
+        // The first scene (and the scene already open when the editor enters
+        // Play mode) does not always raise sceneLoaded; this covers it.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void EnsureInstalled()
+        {
+            if (FindAnyObjectByType<CatacombsBuilder>() == null) return;
+            if (FindAnyObjectByType<LevelDirector>() != null) return;
+            new GameObject("LevelDirector").AddComponent<LevelDirector>();
+        }
+
+        void Start()
+        {
+            if (builder == null) builder = FindAnyObjectByType<CatacombsBuilder>();
+            if (builder == null) return;
+            if (builder.Levels.Count == 0) builder.Build();
+
+            var player = GameObject.FindWithTag("Player");
+            if (player != null && player.GetComponent<PlayerInteractor>() == null)
+                player.AddComponent<PlayerInteractor>();
+
+            Populate();
+        }
+
+        void Populate()
+        {
+            var levels = builder.Levels;
+            for (int i = 0; i < levels.Count; i++)
+            {
+                var level = levels[i];
+                if (level == null || level.Go == null) continue;
+
+                if (i < levels.Count - 1)
+                {
+                    var hatch = DescentHatch.Create(builder, level, i);
+                    if (level.Zone == ZoneKind.FlamelChamber)
+                        AlchemyPuzzle.Create(builder, level, hatch, builder.seed);
+                }
+
+                var notes = NoteLibrary.ForZone(level.Zone);
+                for (int n = 0; n < notes.Count; n++)
+                {
+                    // Spread notes along the route: first one early, later ones deeper.
+                    float frac = notes.Count == 1 ? 0.5f : Mathf.Lerp(0.2f, 0.75f, n / (float)(notes.Count - 1));
+                    if (TryPickCell(level, frac, out var cell))
+                    {
+                        var local = new Vector3((cell.x + 0.5f) * builder.cellSize, 0.12f, (cell.y + 0.5f) * builder.cellSize);
+                        FlamelNote.Create(level.Go.transform, local, notes[n], builder.candleMaterial);
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// A floor cell whose walking distance from the entrance is about
+        /// <paramref name="frac"/> of the farthest reachable cell.
+        /// </summary>
+        static bool TryPickCell(CatacombsBuilder.LevelRef level, float frac, out Vector2Int cell)
+        {
+            var map = level.Result.Map;
+            var start = level.Result.Entrance;
+            var dist = new int[map.Width * map.Height];
+            for (int i = 0; i < dist.Length; i++) dist[i] = -1;
+
+            var order = new List<Vector2Int>();
+            var q = new Queue<Vector2Int>();
+            q.Enqueue(start);
+            dist[start.y * map.Width + start.x] = 0;
+            int max = 0;
+            while (q.Count > 0)
+            {
+                var p = q.Dequeue();
+                order.Add(p);
+                int d0 = dist[p.y * map.Width + p.x];
+                max = Mathf.Max(max, d0);
+                for (int d = 0; d < 4; d++)
+                {
+                    int nx = p.x + (d == 0 ? 1 : d == 1 ? -1 : 0);
+                    int ny = p.y + (d == 2 ? 1 : d == 3 ? -1 : 0);
+                    if (!map.IsWalkable(nx, ny)) continue;
+                    int i = ny * map.Width + nx;
+                    if (dist[i] >= 0) continue;
+                    dist[i] = d0 + 1;
+                    q.Enqueue(new Vector2Int(nx, ny));
+                }
+            }
+
+            int want = Mathf.RoundToInt(max * frac);
+            cell = default;
+            int best = int.MaxValue;
+            foreach (var p in order)
+            {
+                var c = map[p.x, p.y];
+                if (c != Cell.Floor && c != Cell.Chamber && c != Cell.Crawl) continue;
+                if (level.Protected.Contains(p)) continue;
+                int diff = Mathf.Abs(dist[p.y * map.Width + p.x] - want);
+                if (diff < best) { best = diff; cell = p; }
+            }
+            return best != int.MaxValue;
+        }
+    }
+
+    /// <summary>The notes and story fragments placed in each GDD area (§8, §9, §18).</summary>
+    public static class NoteLibrary
+    {
+        public static List<NoteData> ForZone(ZoneKind zone)
+        {
+            var list = new List<NoteData>();
+            switch (zone)
+            {
+                case ZoneKind.UpperCatacombs:
+                    list.Add(new NoteData("Diario de Scarlett — Día 1",
+                        "Entramos por la boca de servicio de Denfert-Rochereau. Seis millones de muertos en las paredes, y ninguno me mira tanto como la foto de papá que llevo en el bolsillo.\n\n" +
+                        "Él estaba seguro: Flamel escondió la Piedra bajo París. Voy a terminar lo que él empezó."));
+                    list.Add(new NoteData("Inscripción en latín",
+                        "\"Visita Interiora Terrae Rectificando Invenies Occultum Lapidem.\"\n\n" +
+                        "George la traduce en voz baja: visita el interior de la tierra y, rectificando, hallarás la piedra oculta.\n\n" +
+                        "La única forma de salir es hacia el fondo."));
+                    break;
+
+                case ZoneKind.FlamelChamber:
+                    list.Add(new NoteData("Nota de Flamel — El espejo",
+                        "\"Lo que está abajo es como lo que está arriba, y lo que está arriba es como lo que está abajo.\"\n\n" +
+                        "Pero el agua quieta no copia: refleja. Lo que en el techo va primero, en el suelo va último.\n\n" +
+                        "Mira los símbolos grabados sobre los discos de piedra y gíralos para que el suelo devuelva el cielo invertido. Solo entonces se abrirá el camino hacia abajo."));
+                    break;
+
+                case ZoneKind.NarrowPassage:
+                    list.Add(new NoteData("Diario de Scarlett — El teléfono",
+                        "Papá me llamó la noche antes de morir. Vi su nombre en la pantalla y no contesté. Estaba cansada de sus teorías.\n\n" +
+                        "Aquí abajo, en este agujero donde apenas cabe mi cuerpo, juraría que escucho sonar un teléfono."));
+                    break;
+
+                case ZoneKind.FloodedGallery:
+                    list.Add(new NoteData("Cuaderno de George",
+                        "Mi hermano se ahogó cuando teníamos once años. Yo estaba en la orilla.\n\n" +
+                        "El agua de esta galería está demasiado quieta. Apaga la luz si oyes algo. No dejes que te vea."));
+                    break;
+
+                case ZoneKind.InfernalLevels:
+                    list.Add(new NoteData("Inscripción sobre la puerta",
+                        "\"Lasciate ogne speranza, voi ch'intrate.\"\n\n" +
+                        "Las paredes ya no son de piedra. El fuego no calienta. Cada pasillo me devuelve algo que hice.\n\n" +
+                        "Esto no es el infierno de Dante. Es el mío."));
+                    break;
+
+                case ZoneKind.TheBottom:
+                    list.Add(new NoteData("Últimas palabras de Flamel",
+                        "\"La Piedra no se encuentra: se acepta. Quien baja hasta el fondo de sí mismo y perdona lo que ve, puede volver a subir.\"\n\n" +
+                        "Papá, no contesté. Lo siento."));
+                    break;
+            }
+            return list;
+        }
+    }
+}

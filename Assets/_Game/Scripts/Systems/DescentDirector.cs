@@ -142,6 +142,8 @@ namespace CatacombsDescent
                 _trail.RemoveAt(0);
                 // Don't wall in the player: skip the cell they're in or adjacent to.
                 if (Mathf.Abs(old.x - cell.x) + Mathf.Abs(old.y - cell.y) <= 1) continue;
+                // Never cave in the only route to the exit.
+                if (builder.WouldCutOffExit(level, old, cell)) continue;
                 builder.CollapseCell(level, old);
             }
         }
@@ -170,14 +172,15 @@ namespace CatacombsDescent
         {
             var levels = builder.Levels;
             if (levels.Count == 0) return -1;
-            if (y > levels[0].TopY) return 0;
 
+            // Levels are stacked downward (TopY decreasing). The player belongs to
+            // the first level whose floor is at or below them. The margin covers
+            // a crawling player in flooded cells (floor sits below TopY) so they
+            // are never mistaken for being in the level underneath; the gap
+            // between levels (levelDrop) is far larger than this margin.
+            const float floorMargin = 1.5f;
             for (int i = 0; i < levels.Count; i++)
-            {
-                float top = levels[i].TopY;
-                float bottom = (i + 1 < levels.Count) ? levels[i + 1].TopY : float.NegativeInfinity;
-                if (y <= top && y > bottom) return i;
-            }
+                if (y >= levels[i].TopY - floorMargin) return i;
             return levels.Count - 1;
         }
     }
