@@ -238,6 +238,45 @@ namespace CatacombsDescent.EditorTools
                         Check(mover == null || !mover.frozen, "Colgado releases the player");
                         Check(h.State == HangedOne.Phase.Spent, $"Colgado rests after a grab (got {h.State})");
                     }
+
+                    // --- El Reflejo: memories -> chase -> acceptance -> victory ---
+                    var boss = Object.FindAnyObjectByType<ReflectionBoss>();
+                    Check(boss != null && boss.CurrentPhase == ReflectionBoss.Phase.Waiting, "El Reflejo waits in the ritual chamber");
+                    if (boss != null && player != null && builder != null)
+                    {
+                        var san = player.GetComponent<SanitySystem>();
+                        if (san != null) san.sanity = 1f;
+                        var bottom = builder.Levels[builder.Levels.Count - 1];
+                        float cs = builder.cellSize;
+                        DescentHatch.Teleport(player.transform, bottom.EntranceWorld + new Vector3(cs * 0.5f, 1.2f, cs * 0.5f));
+                        float w = Time.realtimeSinceStartup + 1.5f;
+                        while (Time.realtimeSinceStartup < w) yield return null;
+                        Check(boss.CurrentPhase == ReflectionBoss.Phase.Memories, $"arrival starts phase 1 (got {boss.CurrentPhase})");
+                        Check(gm.State == GameState.Playing, $"arriving at the bottom no longer wins by itself (got {gm.State})");
+                        Check(Object.FindAnyObjectByType<Pursuer>() == null, "regular Pursuer steps aside for the boss");
+
+                        var who = player.GetComponent<PlayerInteractor>();
+                        MemoryShard ByOrder(int o) { foreach (var s in boss.Shards) if (s.order == o) return s; return null; }
+                        ByOrder(1).Interact(who); // wrong first
+                        bool anyRecalled = false;
+                        foreach (var s in boss.Shards) anyRecalled |= s.Recalled;
+                        var lampB = Object.FindAnyObjectByType<OilLamp>();
+                        Check(!anyRecalled && (lampB == null || lampB.IsSnuffed), "wrong memory order resets and snuffs the lamp");
+                        for (int o = 0; o < boss.Shards.Count; o++) ByOrder(o).Interact(who);
+                        w = Time.realtimeSinceStartup + 2.2f;
+                        while (Time.realtimeSinceStartup < w) yield return null;
+                        Check(boss.CurrentPhase == ReflectionBoss.Phase.Chase, $"chronological memories start phase 2 (got {boss.CurrentPhase})");
+
+                        foreach (var m in boss.Mirrors) { m.Interact(who); yield return null; }
+                        Check(boss.CurrentPhase == ReflectionBoss.Phase.Acceptance, $"three confessions start phase 3 (got {boss.CurrentPhase})");
+                        Check(boss.Altar != null && boss.Altar.CanInteract, "Philosopher's Stone altar usable");
+                        boss.Altar.Interact(who);
+                        w = Time.realtimeSinceStartup + 16f;
+                        while (Time.realtimeSinceStartup < w && gm.State != GameState.Victory) yield return null;
+                        Check(gm.State == GameState.Victory, $"accepting the guilt wins the game (got {gm.State})");
+                        gm.StartGame();
+                        yield return null;
+                    }
                 }
                 else Fail("no level-0 hatch / interactor to test descent");
 

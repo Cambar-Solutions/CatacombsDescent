@@ -26,7 +26,7 @@ Piedra Filosofal; la única salida es hacia el fondo. Basado en el GDD del equip
 
 ## Loop de juego (MVP)
 
-- **Objetivo:** descender por los 6 niveles hasta *El Fondo* (la cámara ritual) → **victoria**.
+- **Objetivo:** descender por los 6 niveles hasta *El Fondo* y vencer a **El Reflejo** completando el ritual de la Piedra Filosofal → **victoria**.
 - **Linterna con aceite:** se agota con el tiempo; recoge bidones de aceite para recargarla.
   La luz se atenúa gradualmente conforme baja el aceite.
 - **Cordura:** baja en la oscuridad, se recupera con luz. Si llega a 0 → **game over**.
@@ -40,6 +40,7 @@ Piedra Filosofal; la única salida es hacia el fondo. Basado en el GDD del equip
 - **Cámara:** balanceo al caminar/correr, sacudida en derrumbes, aterrizajes y cuando el Perseguidor te ve; al gatear se limita mirar arriba/abajo.
 - **Vuelo (V):** solo en el editor y builds de desarrollo.
 - **Los Colgados:** cuerpos colgando del techo (niveles 1, 4 y 5). Quietos hasta que te acercas; luego alternan dormidos / inquietos (balanceo + brillo rojo). Si pasas debajo mientras están inquietos te sujetan 2.5 s y pierdes cordura. Cronometra el paso. Uno custodia un callejón secreto con una **reliquia** (recuerdo + lámpara llena).
+- **El Reflejo (jefe final, en El Fondo):** fase 1, toca los 3 recuerdos en orden cronológico (un error apaga la luz y reinicia); fase 2, te persigue (contacto letal) y apaga tu luz cada ~11 s; confíesate ante los 3 espejos (E); fase 3, toma la Piedra en el altar (E) para aceptar la culpa y ganar.
 - **Checkpoints:** cada entrada de nivel autoguarda (3 ranuras). Menú: Nueva partida / Continuar. Al morir: Volver al checkpoint.
 - **Notas:** fragmentos de Scarlett, George y Flamel en cada nivel; se leen en el inventario (Tab).
 

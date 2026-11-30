@@ -123,6 +123,7 @@ namespace CatacombsDescent
                 }
 
                 PlaceHanged(level);
+                if (level.Zone == ZoneKind.TheBottom) ReflectionBoss.Create(builder, level);
             }
         }
 

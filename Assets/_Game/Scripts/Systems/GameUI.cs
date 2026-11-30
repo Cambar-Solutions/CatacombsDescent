@@ -206,11 +206,11 @@ namespace CatacombsDescent
         {
             float cx = Screen.width * 0.5f;
 
-            GUI.Label(new Rect(cx - 460f, Screen.height * 0.20f, 920f, 120f), "EL FONDO", _title);
+            GUI.Label(new Rect(cx - 460f, Screen.height * 0.20f, 920f, 120f), "LA PIEDRA", _title);
             GUI.Label(new Rect(cx - 460f, Screen.height * 0.36f, 920f, 160f),
-                "Alcanzaste la camara del ritual en lo mas profundo.\n" +
-                "Lo que esta abajo es como lo que esta arriba.\n" +
-                "Has descendido.", _body);
+                "Miraste tu reflejo y aceptaste lo que viste.\n" +
+                "La Piedra no era oro: era perdon.\n" +
+                "Por primera vez, el camino lleva hacia arriba.", _body);
 
             float y = Screen.height * 0.62f;
             if (Button(cx, ref y, "MENU")) RestartToMenu(gm);

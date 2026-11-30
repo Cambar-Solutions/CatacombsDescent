@@ -86,5 +86,18 @@ namespace CatacombsDescent
             if (!infiniteOil && oil <= 0f) return;
             isLit = !isLit;
         }
+
+        float _snuffUntil = -1f;
+
+        /// <summary>Force the flame out for <paramref name="seconds"/> (a boss attack); it relights by itself.</summary>
+        public void Snuff(float seconds) => _snuffUntil = Mathf.Max(_snuffUntil, Time.time + seconds);
+
+        /// <summary>True while a <see cref="Snuff"/> is in effect.</summary>
+        public bool IsSnuffed => Time.time < _snuffUntil;
+
+        void LateUpdate()
+        {
+            if (IsSnuffed && _light != null) _light.intensity = 0f;
+        }
     }
 }

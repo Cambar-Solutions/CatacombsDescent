@@ -50,6 +50,8 @@ namespace CatacombsDescent
         void Update()
         {
             if (_fired) return;
+            // With El Reflejo in the chamber, victory comes from the ritual, not arrival.
+            if (ReflectionBoss.Exists) return;
 
             _timer += Time.deltaTime;
             if (_timer < checkInterval) return;
