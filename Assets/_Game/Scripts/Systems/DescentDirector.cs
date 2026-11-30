@@ -144,7 +144,7 @@ namespace CatacombsDescent
                 if (Mathf.Abs(old.x - cell.x) + Mathf.Abs(old.y - cell.y) <= 1) continue;
                 // Never cave in the only route to the exit.
                 if (builder.WouldCutOffExit(level, old, cell)) continue;
-                builder.CollapseCell(level, old);
+                if (builder.CollapseCell(level, old)) CameraFeel.Shake(0.3f);
             }
         }
 

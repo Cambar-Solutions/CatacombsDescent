@@ -116,6 +116,27 @@ namespace CatacombsDescent.EditorTools
                 yield return null;
                 Check(gm.State == GameState.Playing, "ResumeGame -> Playing");
 
+                // --- Sanity post-processing, stamina, camera feel ---
+                var fx = Object.FindAnyObjectByType<SanityEffects>();
+                Check(fx != null, "SanityEffects present");
+                Check(player != null && player.GetComponent<Stamina>() != null, "Stamina on Player");
+                Check(player != null && player.GetComponent<CameraFeel>() != null, "CameraFeel on Player");
+                var camData = Camera.main != null
+                    ? UnityEngine.Rendering.Universal.CameraExtensions.GetUniversalAdditionalCameraData(Camera.main) : null;
+                Check(camData != null && camData.renderPostProcessing, "post-processing enabled on the player camera");
+                Check(Resources.Load<UnityEngine.Rendering.VolumeProfile>("SanityVolumeProfile") != null,
+                      "SanityVolumeProfile asset in Resources");
+                var sanitySys = Object.FindObjectOfType<SanitySystem>();
+                if (fx != null && sanitySys != null)
+                {
+                    float calm = fx.Intensity;
+                    sanitySys.sanity = 0.15f;
+                    float until = Time.realtimeSinceStartup + 2.5f;
+                    while (Time.realtimeSinceStartup < until) yield return null;
+                    Check(fx.Intensity > calm + 0.4f, $"low sanity distorts the screen (calm={calm:F2}, low={fx.Intensity:F2})");
+                    sanitySys.sanity = 1f;
+                }
+
                 // --- GDD gameplay objects (LevelDirector) ---
                 int levelCount = builder != null ? builder.Levels.Count : 0;
                 var hatches = Object.FindObjectsByType<DescentHatch>(FindObjectsSortMode.None);

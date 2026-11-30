@@ -178,6 +178,7 @@ namespace CatacombsDescent
             {
                 _lastKnown = _player.position;
                 _state = St.Chase;
+                CameraFeel.Shake(0.45f); // scare spike: it has seen you
             }
         }
 

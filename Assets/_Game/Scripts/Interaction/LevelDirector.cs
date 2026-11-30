@@ -46,6 +46,12 @@ namespace CatacombsDescent
             var player = GameObject.FindWithTag("Player");
             if (player != null && player.GetComponent<PlayerInteractor>() == null)
                 player.AddComponent<PlayerInteractor>();
+            if (player != null && player.GetComponent<Stamina>() == null)
+                player.AddComponent<Stamina>();
+            if (player != null && player.GetComponent<CameraFeel>() == null)
+                player.AddComponent<CameraFeel>();
+            if (FindAnyObjectByType<SanityEffects>() == null)
+                gameObject.AddComponent<SanityEffects>();
 
             Populate();
 

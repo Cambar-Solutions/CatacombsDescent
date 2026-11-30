@@ -24,6 +24,10 @@ if ($Task -eq 'check') {
     $csc = Get-ChildItem (Join-Path $data 'DotNetSdk\sdk') -Recurse -Filter csc.dll | Select-Object -First 1 -ExpandProperty FullName
     $refs = @(Join-Path $data 'NetStandard\ref\2.1.0\netstandard.dll')
     $refs += Get-ChildItem (Join-Path $data 'Managed\UnityEngine') -Filter *.dll | ForEach-Object FullName
+    $sa = Join-Path $project 'Library\ScriptAssemblies'
+    if (Test-Path $sa) {
+        $refs += Get-ChildItem $sa -Filter 'Unity.*.dll' | Where-Object { $_.Name -notmatch 'Tests' } | ForEach-Object FullName
+    }
     $src = Get-ChildItem (Join-Path $project 'Assets\_Game') -Recurse -Filter *.cs | ForEach-Object FullName
     $rsp = Join-Path $env:TEMP 'catacombs-check.rsp'
     $lines = @('-nologo', '-target:library', '-nostdlib+', '-langversion:9.0', '-nowarn:CS0618,CS0414,CS0649',

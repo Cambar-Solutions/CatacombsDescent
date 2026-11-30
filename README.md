@@ -35,6 +35,10 @@ Piedra Filosofal; la única salida es hacia el fondo. Basado en el GDD del equip
 - **Descenso irreversible:** el túnel colapsa detrás de ti y los pozos se sellan.
 - **Bajar de nivel:** encuentra la trampilla (V.I.T.R.I.O.L.) en la salida de cada nivel y pulsa E.
 - **Puzzle de la Cámara de Flamel:** la trampilla está sellada. Gira los 4 discos (E) para que muestren los símbolos del techo en orden invertido (como un reflejo). La nota de Flamel da la pista.
+- **Resistencia:** correr (Shift) gasta resistencia (~6 s); agotado no puedes correr hasta recuperar un 35 %. Barra tenue abajo solo cuando no está llena.
+- **Cordura visual:** sin barra; al bajar la cordura la pantalla se oscurece, pierde color, tiembla y se distorsiona (URP Volume).
+- **Cámara:** balanceo al caminar/correr, sacudida en derrumbes, aterrizajes y cuando el Perseguidor te ve; al gatear se limita mirar arriba/abajo.
+- **Vuelo (V):** solo en el editor y builds de desarrollo.
 - **Checkpoints:** cada entrada de nivel autoguarda (3 ranuras). Menú: Nueva partida / Continuar. Al morir: Volver al checkpoint.
 - **Notas:** fragmentos de Scarlett, George y Flamel en cada nivel; se leen en el inventario (Tab).
 

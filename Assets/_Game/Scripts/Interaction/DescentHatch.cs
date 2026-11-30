@@ -43,6 +43,7 @@ namespace CatacombsDescent
             float cs = builder.cellSize;
             Vector3 dest = target.EntranceWorld + new Vector3(cs * 0.5f, 1.2f, cs * 0.5f);
             Teleport(player, dest);
+            CameraFeel.Shake(0.6f); // hard landing
 
             yield return new WaitForSeconds(0.6f);
             // Checkpoint (GDD §26): every tunnel entrance autosaves. The bottom

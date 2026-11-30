@@ -35,6 +35,9 @@ namespace CatacombsDescent
         [Range(0.1f, 1f)] public float crouchSpeedFactor = 0.5f;
         [Range(0.1f, 1f)] public float crawlSpeedFactor = 0.28f;
 
+        [Tooltip("Max look up/down (degrees) while crawling: a cramped passage.")]
+        [Range(10f, 89f)] public float crawlPitchLimit = 35f;
+
         [Header("Input")]
         public KeyCode crouchKey = KeyCode.C;
         public KeyCode crawlKey = KeyCode.LeftControl;
@@ -154,6 +157,7 @@ namespace CatacombsDescent
         void ApplyMovementLimits()
         {
             if (_player == null) return;
+            _player.pitchLimit = _posture == Posture.Crawling ? crawlPitchLimit : 89f;
 
             switch (_posture)
             {
