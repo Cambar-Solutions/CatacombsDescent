@@ -116,18 +116,58 @@ namespace CatacombsDescent
             }
         }
 
+        enum MenuPage { Main, NewGameSlots, ContinueSlots }
+        MenuPage _page = MenuPage.Main;
+
         void DrawMainMenu(GameManager gm)
         {
             float cx = Screen.width * 0.5f;
 
-            GUI.Label(new Rect(cx - 460f, Screen.height * 0.22f, 920f, 160f),
+            GUI.Label(new Rect(cx - 460f, Screen.height * 0.18f, 920f, 160f),
                 "As Above, So Below: Descenso", _title);
-            GUI.Label(new Rect(cx - 460f, Screen.height * 0.22f + 150f, 920f, 40f),
+            GUI.Label(new Rect(cx - 460f, Screen.height * 0.18f + 150f, 920f, 40f),
                 "lo que esta arriba es como lo que esta abajo", _subtitle);
 
-            float y = Screen.height * 0.55f;
-            if (Button(cx, ref y, "NUEVA PARTIDA")) RestartAndStart(gm);
-            if (Button(cx, ref y, "SALIR")) Quit();
+            float y = Screen.height * 0.50f;
+            switch (_page)
+            {
+                case MenuPage.Main:
+                    if (Button(cx, ref y, "NUEVA PARTIDA")) _page = MenuPage.NewGameSlots;
+                    if (SaveSystem.AnyExists() && Button(cx, ref y, "CONTINUAR")) _page = MenuPage.ContinueSlots;
+                    if (Button(cx, ref y, "SALIR")) Quit();
+                    break;
+
+                case MenuPage.NewGameSlots:
+                case MenuPage.ContinueSlots:
+                    bool isNew = _page == MenuPage.NewGameSlots;
+                    GUI.Label(new Rect(cx - 460f, y - 50f, 920f, 40f),
+                        isNew ? "Elige una ranura (se sobrescribe si ya tiene partida)" : "Elige la partida a continuar", _body);
+                    for (int s = 0; s < SaveSystem.SlotCount; s++)
+                    {
+                        var data = SaveSystem.Load(s);
+                        string label = data == null
+                            ? $"RANURA {s + 1}: VACIA"
+                            : $"RANURA {s + 1}: {data.zoneName}  ({data.savedAt})";
+                        bool enabled = isNew || data != null;
+                        GUI.enabled = enabled;
+                        if (WideButton(cx, ref y, label) && enabled)
+                        {
+                            if (isNew) StartNewGame(s);
+                            else ContinueFrom(s, data);
+                        }
+                        GUI.enabled = true;
+                    }
+                    if (Button(cx, ref y, "VOLVER")) _page = MenuPage.Main;
+                    break;
+            }
+        }
+
+        bool WideButton(float centerX, ref float y, string label)
+        {
+            const float w = 640f, h = 56f, gap = 14f;
+            var rect = new Rect(centerX - w * 0.5f, y, w, h);
+            y += h + gap;
+            return GUI.Button(rect, label, _button);
         }
 
         void DrawPaused(GameManager gm)
@@ -153,7 +193,12 @@ namespace CatacombsDescent
             GUI.Label(new Rect(cx - 460f, Screen.height * 0.38f, 920f, 100f), reason, _reason);
 
             float y = Screen.height * 0.58f;
-            if (Button(cx, ref y, "REINTENTAR")) RestartAndStart(gm);
+            if (SaveSystem.Exists(SaveSystem.ActiveSlot))
+            {
+                if (Button(cx, ref y, "VOLVER AL CHECKPOINT"))
+                    ContinueFrom(SaveSystem.ActiveSlot, SaveSystem.Load(SaveSystem.ActiveSlot));
+            }
+            else if (Button(cx, ref y, "REINTENTAR")) StartNewGame(SaveSystem.ActiveSlot);
             if (Button(cx, ref y, "MENU")) RestartToMenu(gm);
         }
 
@@ -180,16 +225,32 @@ namespace CatacombsDescent
             return GUI.Button(rect, label, _button);
         }
 
-        /// <summary>Reload the active scene from scratch, then start a fresh run.</summary>
-        static void RestartAndStart(GameManager gm)
+        /// <summary>Fresh run in <paramref name="slot"/>: writes the level-0 checkpoint, reloads, plays.</summary>
+        static void StartNewGame(int slot)
         {
-            int activeScene = SceneManager.GetActiveScene().buildIndex;
-            SceneManager.LoadScene(activeScene);
-            // Instance may be re-created by the reloaded scene; call on whatever
-            // GameManager is live now so a run begins immediately.
-            var live = GameManager.Instance;
-            if (live != null) live.StartGame();
-            else if (gm != null) gm.StartGame();
+            SaveSystem.ActiveSlot = slot;
+            SaveSystem.Save(slot, new SaveData
+            {
+                level = 0,
+                zoneName = LevelNames.Get(Generation.ZoneKind.UpperCatacombs)
+            });
+            SaveSystem.Pending = null;
+            ReloadAndPlay();
+        }
+
+        /// <summary>Resume <paramref name="slot"/> from its checkpoint.</summary>
+        static void ContinueFrom(int slot, SaveData data)
+        {
+            SaveSystem.ActiveSlot = slot;
+            SaveSystem.Pending = data;
+            ReloadAndPlay();
+        }
+
+        /// <summary>Reload the scene; the new GameManager starts Playing.</summary>
+        static void ReloadAndPlay()
+        {
+            GameManager.StartRequested = true;
+            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
 
         /// <summary>Reload the active scene and leave the player on the main menu.</summary>

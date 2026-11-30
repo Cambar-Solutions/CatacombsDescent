@@ -73,7 +73,7 @@ namespace CatacombsDescent
             if (GameManager.Instance != null && GameManager.Instance.State != GameState.Playing) return;
             if (_style == null)
             {
-                _style = new GUIStyle { fontSize = 22, fontStyle = FontStyle.Italic, alignment = TextAnchor.MiddleCenter, wordWrap = true };
+                _style = new GUIStyle { fontSize = 22, fontStyle = FontStyle.Italic, alignment = TextAnchor.MiddleCenter, wordWrap = true, richText = true };
                 _style.normal.textColor = new Color(0.88f, 0.86f, 0.80f, 1f);
             }
             float a = Mathf.Clamp01(_until - Time.unscaledTime); // fade out in the last second

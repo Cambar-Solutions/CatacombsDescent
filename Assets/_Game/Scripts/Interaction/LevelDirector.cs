@@ -48,6 +48,43 @@ namespace CatacombsDescent
                 player.AddComponent<PlayerInteractor>();
 
             Populate();
+
+            var save = SaveSystem.Pending;
+            SaveSystem.Pending = null;
+            if (save != null && player != null) ApplySave(save, player.transform);
+        }
+
+        /// <summary>
+        /// Resume from a checkpoint: drop the player at the saved level's
+        /// entrance and restore oil, sanity and collected notes. Checkpoints are
+        /// safe zones, so oil and sanity get a floor to avoid respawning into an
+        /// instant second death.
+        /// </summary>
+        void ApplySave(SaveData save, Transform player)
+        {
+            int level = Mathf.Clamp(save.level, 0, builder.Levels.Count - 1);
+            if (level > 0)
+            {
+                float cs = builder.cellSize;
+                DescentHatch.Teleport(player, builder.Levels[level].EntranceWorld + new Vector3(cs * 0.5f, 1.2f, cs * 0.5f));
+            }
+
+            var lamp = FindAnyObjectByType<OilLamp>();
+            if (lamp != null) lamp.oil = Mathf.Max(save.oil, 0.35f);
+            var sanity = FindAnyObjectByType<SanitySystem>();
+            if (sanity != null) sanity.sanity = Mathf.Max(save.sanity, 0.6f);
+
+            var collected = new HashSet<string>();
+            int count = Mathf.Min(save.noteTitles.Count, save.noteBodies.Count);
+            for (int i = 0; i < count; i++)
+            {
+                Journal.Instance.AddSilently(new NoteData(save.noteTitles[i], save.noteBodies[i]));
+                collected.Add(save.noteTitles[i]);
+            }
+            foreach (var note in FindObjectsByType<FlamelNote>(FindObjectsSortMode.None))
+                if (collected.Contains(note.title)) Destroy(note.gameObject);
+
+            HudMessage.Show(LevelNames.Get(builder.Levels[level].Zone), 4f);
         }
 
         void Populate()

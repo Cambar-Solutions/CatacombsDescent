@@ -56,6 +56,15 @@ namespace CatacombsDescent
             _openedFrame = Time.frameCount;
         }
 
+        /// <summary>Add a note without opening the page (restoring a save).</summary>
+        public void AddSilently(NoteData note)
+        {
+            _notes.Add(note);
+            _selected = _notes.Count - 1;
+        }
+
+        public static bool HasInstance => _instance != null;
+
         void OnDestroy()
         {
             if (_instance == this) _instance = null;

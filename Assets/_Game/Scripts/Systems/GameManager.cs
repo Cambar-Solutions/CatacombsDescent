@@ -71,9 +71,19 @@ namespace CatacombsDescent
 
         void Start()
         {
-            if (autoStart) StartGame();
+            if (StartRequested || autoStart) { StartRequested = false; StartGame(); }
             else SetState(GameState.MainMenu);
         }
+
+        /// <summary>
+        /// Set before reloading the scene to begin Playing as soon as the new
+        /// GameManager starts (New game / Continue / Retry). Static because the
+        /// instance that sets it is destroyed by the reload.
+        /// </summary>
+        public static bool StartRequested { get; set; }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() => StartRequested = false;
 
         void OnDestroy()
         {

@@ -35,6 +35,7 @@ Piedra Filosofal; la única salida es hacia el fondo. Basado en el GDD del equip
 - **Descenso irreversible:** el túnel colapsa detrás de ti y los pozos se sellan.
 - **Bajar de nivel:** encuentra la trampilla (V.I.T.R.I.O.L.) en la salida de cada nivel y pulsa E.
 - **Puzzle de la Cámara de Flamel:** la trampilla está sellada. Gira los 4 discos (E) para que muestren los símbolos del techo en orden invertido (como un reflejo). La nota de Flamel da la pista.
+- **Checkpoints:** cada entrada de nivel autoguarda (3 ranuras). Menú: Nueva partida / Continuar. Al morir: Volver al checkpoint.
 - **Notas:** fragmentos de Scarlett, George y Flamel en cada nivel; se leen en el inventario (Tab).
 
 ## Sistemas (código)

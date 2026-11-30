@@ -45,7 +45,11 @@ namespace CatacombsDescent
             Teleport(player, dest);
 
             yield return new WaitForSeconds(0.6f);
-            HudMessage.Show(LevelNames.Get(target.Zone), 4f);
+            // Checkpoint (GDD §26): every tunnel entrance autosaves. The bottom
+            // ends the run, so it is not a checkpoint.
+            bool checkpoint = toLevel < builder.Levels.Count - 1;
+            if (checkpoint) SaveSystem.Checkpoint(builder, toLevel);
+            HudMessage.Show(LevelNames.Get(target.Zone) + (checkpoint ? "\n<size=16>progreso guardado</size>" : ""), 4f);
             for (float t = 1f; t > 0f; t -= Time.deltaTime / 1.2f) { HudMessage.Fade = t; yield return null; }
             HudMessage.Fade = 0f;
         }

@@ -60,6 +60,10 @@ namespace CatacombsDescent.EditorTools
 
         static IEnumerator Driver()
         {
+            // Back up the slot the test writes to, restored in Finish().
+            _slotPath = System.IO.Path.Combine(Application.persistentDataPath, $"save_{TestSlot + 1}.json");
+            _slotBackup = System.IO.File.Exists(_slotPath) ? System.IO.File.ReadAllText(_slotPath) : null;
+
             // Wait until we're actually in play mode.
             int guard = 0;
             while (!Application.isPlaying && guard++ < 1000) yield return null;
@@ -136,6 +140,14 @@ namespace CatacombsDescent.EditorTools
 
                 // --- Real descent through the level-0 hatch ---
                 var interactor = player != null ? player.GetComponent<PlayerInteractor>() : null;
+                SaveSystem.ActiveSlot = TestSlot;
+                string pickedTitle = null;
+                if (interactor != null && builder != null)
+                    foreach (var note in Object.FindObjectsByType<FlamelNote>(FindObjectsSortMode.None))
+                        if (note.transform.position.y > builder.Levels[0].TopY - 2f)
+                        { pickedTitle = note.title; note.Interact(interactor); break; }
+                Check(pickedTitle != null, "picked up a level-0 note");
+                yield return null;
                 if (hatch0 != null && interactor != null && levelCount > 1)
                 {
                     hatch0.Interact(interactor);
@@ -146,6 +158,36 @@ namespace CatacombsDescent.EditorTools
                     Check(Mathf.Abs(y - top1) < 3f, $"hatch drops player into level 1 (y={y:F1}, level1 top={top1:F1})");
                     Check(builder.Levels[1].Sealed, "shaft into level 1 sealed after descending");
                     Check(HudMessage.Fade < 0.01f, "screen fades back in after descent");
+
+                    // --- Checkpoint autosave + Continue (GDD §26) ---
+                    var saved = SaveSystem.Load(TestSlot);
+                    Check(saved != null && saved.level == 1, $"checkpoint autosaved at level 1 (got {saved?.level})");
+                    Check(saved != null && saved.noteTitles.Contains(pickedTitle), "checkpoint stores collected notes");
+
+                    SaveSystem.Pending = saved;
+                    GameManager.StartRequested = true;
+                    UnityEngine.SceneManagement.SceneManager.LoadScene(
+                        UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex);
+                    for (int i = 0; i < 90; i++) yield return null;
+
+                    gm = GameManager.Instance;
+                    builder = Object.FindObjectOfType<CatacombsBuilder>();
+                    player = GameObject.FindWithTag("Player");
+                    Check(gm != null && gm.State == GameState.Playing, $"Continue starts Playing (got {gm?.State})");
+                    if (player != null && builder != null && builder.Levels.Count > 1)
+                    {
+                        float yc = player.transform.position.y, t1 = builder.Levels[1].TopY;
+                        Check(Mathf.Abs(yc - t1) < 3f, $"Continue resumes at level 1 (y={yc:F1}, top={t1:F1})");
+                    }
+                    bool restored = false;
+                    if (Journal.HasInstance)
+                        foreach (var n in Journal.Instance.Notes) if (n.Title == pickedTitle) restored = true;
+                    Check(restored, "Continue restores collected notes");
+                    bool stillInWorld = false;
+                    foreach (var note in Object.FindObjectsByType<FlamelNote>(FindObjectsSortMode.None))
+                        if (note.title == pickedTitle) stillInWorld = true;
+                    Check(!stillInWorld, "collected note not respawned");
+                    if (gm == null) { Finish(); yield break; }
                 }
                 else Fail("no level-0 hatch / interactor to test descent");
 
@@ -167,8 +209,21 @@ namespace CatacombsDescent.EditorTools
             Finish();
         }
 
+        const int TestSlot = 2;
+        static string _slotPath, _slotBackup;
+
         static void Finish()
         {
+            try
+            {
+                if (_slotPath != null)
+                {
+                    if (_slotBackup != null) System.IO.File.WriteAllText(_slotPath, _slotBackup);
+                    else if (System.IO.File.Exists(_slotPath)) System.IO.File.Delete(_slotPath);
+                }
+            }
+            catch (System.Exception e) { Debug.LogWarning("[MvpSmokeTest] could not restore save slot: " + e.Message); }
+
             Check(_errorCount == 0, $"no exceptions during run (errors={_errorCount})");
             bool pass = _passFailOnly;
             Debug.Log("[MvpSmokeTest] REPORT\n" + _report);
