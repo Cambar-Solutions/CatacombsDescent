@@ -1,9 +1,9 @@
-﻿using UnityEngine;
+using UnityEngine;
 
 namespace CatacombsDescent
 {
     /// <summary>
-    /// First-person camera feel from the GDD Â§15: head-bob while walking and
+    /// First-person camera feel from the GDD §15: head-bob while walking and
     /// running, and shake on scares and cave-ins (<see cref="Shake"/>). Both are
     /// applied as an offset on top of whatever CrouchHide and CreativePlayer set:
     /// the previous frame's offset is removed early in Update and the new one is

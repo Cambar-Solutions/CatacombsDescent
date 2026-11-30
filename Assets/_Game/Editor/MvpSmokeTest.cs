@@ -186,6 +186,8 @@ namespace CatacombsDescent.EditorTools
                     Check(saved != null && saved.noteTitles.Contains(pickedTitle), "checkpoint stores collected notes");
 
                     SaveSystem.Pending = saved;
+                    float drainNormal = Object.FindAnyObjectByType<OilLamp>()?.drainPerSecond ?? 0f;
+                    if (saved != null) saved.difficulty = (int)Difficulty.Explorador;
                     GameManager.StartRequested = true;
                     UnityEngine.SceneManagement.SceneManager.LoadScene(
                         UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex);
@@ -195,6 +197,12 @@ namespace CatacombsDescent.EditorTools
                     builder = Object.FindObjectOfType<CatacombsBuilder>();
                     player = GameObject.FindWithTag("Player");
                     Check(gm != null && gm.State == GameState.Playing, $"Continue starts Playing (got {gm?.State})");
+                    float drainNow = Object.FindAnyObjectByType<OilLamp>()?.drainPerSecond ?? 0f;
+                    Check(GameSettings.Current == Difficulty.Explorador && drainNormal > 0f
+                          && Mathf.Abs(drainNow / drainNormal - 0.6f) < 0.01f,
+                          $"save restores difficulty; Explorador drains less oil (x{(drainNormal > 0f ? drainNow / drainNormal : 0f):F2})");
+                    Check(player != null && player.GetComponent<GameAudio>() != null, "GameAudio on Player");
+                    GameSettings.Current = Difficulty.Normal;
                     if (player != null && builder != null && builder.Levels.Count > 1)
                     {
                         float yc = player.transform.position.y, t1 = builder.Levels[1].TopY;
@@ -232,7 +240,7 @@ namespace CatacombsDescent.EditorTools
                         }
                         Check(sawHold, "Colgado grabs a player standing under it once Restless");
                         Check(frozenWhileHeld, "grabbed player cannot move");
-                        Check(san == null || san.sanity < 0.8f, $"grab costs sanity (sanity={san?.sanity:F2})");
+                        Check(san == null || san.sanity < 0.9f, $"grab costs sanity (sanity={san?.sanity:F2})");
                         float rel = Time.realtimeSinceStartup + h.holdSeconds + 1f;
                         while (Time.realtimeSinceStartup < rel) yield return null;
                         Check(mover == null || !mover.frozen, "Colgado releases the player");

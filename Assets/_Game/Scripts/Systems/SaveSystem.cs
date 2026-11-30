@@ -1,11 +1,11 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 
 namespace CatacombsDescent
 {
-    /// <summary>What a checkpoint stores (GDD Â§26).</summary>
+    /// <summary>What a checkpoint stores (GDD §26).</summary>
     [Serializable]
     public sealed class SaveData
     {
@@ -13,6 +13,7 @@ namespace CatacombsDescent
         public string zoneName;
         public float oil = 1f;
         public float sanity = 1f;
+        public int difficulty = (int)Difficulty.Normal;
         public List<string> noteTitles = new List<string>();
         public List<string> noteBodies = new List<string>();
         public string savedAt;
@@ -92,7 +93,7 @@ namespace CatacombsDescent
         /// <summary>Snapshot the live run as a checkpoint at <paramref name="level"/> and write it.</summary>
         public static void Checkpoint(CatacombsBuilder builder, int level)
         {
-            var data = new SaveData { level = level };
+            var data = new SaveData { level = level, difficulty = (int)GameSettings.Current };
             if (builder != null && level >= 0 && level < builder.Levels.Count)
                 data.zoneName = LevelNames.Get(builder.Levels[level].Zone);
 

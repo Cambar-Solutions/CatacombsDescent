@@ -116,11 +116,76 @@ namespace CatacombsDescent
             }
         }
 
-        enum MenuPage { Main, NewGameSlots, ContinueSlots }
+        enum MenuPage { Main, NewGameSlots, ContinueSlots, Options }
         MenuPage _page = MenuPage.Main;
+        MenuPage _optionsReturn = MenuPage.Main;
+
+        // Splash (GDD §17): shown once per session before the main menu.
+        static bool _splashDone;
+        float _splashStart = -1f;
+        const float SplashSeconds = 4f;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetSplash() => _splashDone = false;
+
+        /// <summary>True while the splash screen is up (exposed for tests).</summary>
+        public static bool SplashShowing { get; private set; }
+
+        bool DrawSplash()
+        {
+            if (_splashDone) { SplashShowing = false; return false; }
+            if (_splashStart < 0f) _splashStart = Time.unscaledTime;
+            float t = Time.unscaledTime - _splashStart;
+            var e = Event.current;
+            if (t > SplashSeconds || (t > 0.5f && e != null && (e.type == EventType.KeyDown || e.type == EventType.MouseDown)))
+            {
+                _splashDone = true;
+                SplashShowing = false;
+                return false;
+            }
+            SplashShowing = true;
+            float a = Mathf.Clamp01(Mathf.Min(t / 1f, (SplashSeconds - t) / 1f));
+            GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), _veil);
+            var prev = GUI.color;
+            GUI.color = new Color(1f, 1f, 1f, a);
+            float cx = Screen.width * 0.5f;
+            GUI.Label(new Rect(cx - 460f, Screen.height * 0.36f, 920f, 40f), "Cambar Solutions presenta", _subtitle);
+            GUI.Label(new Rect(cx - 460f, Screen.height * 0.42f, 920f, 120f), "As Above, So Below", _title);
+            GUI.Label(new Rect(cx - 460f, Screen.height * 0.58f, 920f, 40f), "La única forma de salir es hacia el fondo.", _subtitle);
+            GUI.color = prev;
+            return true;
+        }
+
+        void DrawOptions()
+        {
+            float cx = Screen.width * 0.5f;
+            float y = Screen.height * 0.40f;
+            const float w = 520f;
+
+            GUI.Label(new Rect(cx - w * 0.5f, y, w, 30f), "Volumen: " + Mathf.RoundToInt(GameSettings.MasterVolume * 100f) + "%", _body);
+            y += 36f;
+            float vol = GUI.HorizontalSlider(new Rect(cx - w * 0.5f, y, w, 20f), GameSettings.MasterVolume, 0f, 1f);
+            if (!Mathf.Approximately(vol, GameSettings.MasterVolume)) GameSettings.MasterVolume = vol;
+            y += 40f;
+
+            GUI.Label(new Rect(cx - w * 0.5f, y, w, 30f), "Sensibilidad del ratón: " + GameSettings.MouseSensitivity.ToString("0.0"), _body);
+            y += 36f;
+            float sens = GUI.HorizontalSlider(new Rect(cx - w * 0.5f, y, w, 20f), GameSettings.MouseSensitivity, 0.3f, 6f);
+            if (!Mathf.Approximately(sens, GameSettings.MouseSensitivity))
+            {
+                GameSettings.MouseSensitivity = sens;
+                foreach (var p in FindObjectsByType<CreativePlayer>(FindObjectsSortMode.None)) p.lookSensitivity = sens;
+            }
+            y += 50f;
+
+            if (WideButton(cx, ref y, "MUERTE PERMANENTE EN DESCENSO: " + (GameSettings.Permadeath ? "SÍ" : "NO")))
+                GameSettings.Permadeath = !GameSettings.Permadeath;
+            if (Button(cx, ref y, "VOLVER")) { PlayerPrefs.Save(); _page = _optionsReturn; }
+        }
 
         void DrawMainMenu(GameManager gm)
         {
+            if (DrawSplash()) return;
             float cx = Screen.width * 0.5f;
 
             GUI.Label(new Rect(cx - 460f, Screen.height * 0.18f, 920f, 160f),
@@ -134,12 +199,24 @@ namespace CatacombsDescent
                 case MenuPage.Main:
                     if (Button(cx, ref y, "NUEVA PARTIDA")) _page = MenuPage.NewGameSlots;
                     if (SaveSystem.AnyExists() && Button(cx, ref y, "CONTINUAR")) _page = MenuPage.ContinueSlots;
+                    if (Button(cx, ref y, "OPCIONES")) { _optionsReturn = MenuPage.Main; _page = MenuPage.Options; }
                     if (Button(cx, ref y, "SALIR")) Quit();
+                    break;
+
+                case MenuPage.Options:
+                    DrawOptions();
                     break;
 
                 case MenuPage.NewGameSlots:
                 case MenuPage.ContinueSlots:
                     bool isNew = _page == MenuPage.NewGameSlots;
+                    if (isNew)
+                    {
+                        y -= 60f;
+                        if (WideButton(cx, ref y, "DIFICULTAD: " + GameSettings.Label(GameSettings.Current)))
+                            GameSettings.Current = (Difficulty)(((int)GameSettings.Current + 1) % 3);
+                        y += 50f;
+                    }
                     GUI.Label(new Rect(cx - 460f, y - 50f, 920f, 40f),
                         isNew ? "Elige una ranura (se sobrescribe si ya tiene partida)" : "Elige la partida a continuar", _body);
                     for (int s = 0; s < SaveSystem.SlotCount; s++)
@@ -147,7 +224,7 @@ namespace CatacombsDescent
                         var data = SaveSystem.Load(s);
                         string label = data == null
                             ? $"RANURA {s + 1}: VACIA"
-                            : $"RANURA {s + 1}: {data.zoneName}  ({data.savedAt})";
+                            : $"RANURA {s + 1}: {data.zoneName}  [{GameSettings.Label((Difficulty)data.difficulty)}]  ({data.savedAt})";
                         bool enabled = isNew || data != null;
                         GUI.enabled = enabled;
                         if (WideButton(cx, ref y, label) && enabled)
@@ -177,7 +254,9 @@ namespace CatacombsDescent
             GUI.Label(new Rect(cx - 460f, Screen.height * 0.26f, 920f, 120f), "PAUSA", _title);
 
             float y = Screen.height * 0.50f;
+            if (_page == MenuPage.Options) { DrawOptions(); return; }
             if (Button(cx, ref y, "REANUDAR")) gm.ResumeGame();
+            if (Button(cx, ref y, "OPCIONES")) { _optionsReturn = MenuPage.Main; _page = MenuPage.Options; }
             if (Button(cx, ref y, "SALIR AL MENU")) RestartToMenu(gm);
         }
 
@@ -232,6 +311,7 @@ namespace CatacombsDescent
             SaveSystem.Save(slot, new SaveData
             {
                 level = 0,
+                difficulty = (int)GameSettings.Current,
                 zoneName = LevelNames.Get(Generation.ZoneKind.UpperCatacombs)
             });
             SaveSystem.Pending = null;

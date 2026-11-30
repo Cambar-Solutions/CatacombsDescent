@@ -95,6 +95,7 @@ namespace CatacombsDescent
             if (stalker != null) stalker.gameObject.SetActive(false);
 
             foreach (var s in Shards) s.gameObject.SetActive(true);
+            GameAudio.Sting(0.7f);
             HudMessage.Show("En el centro de la cámara hay alguien. Tiene tu cara.\nTres recuerdos flotan en la oscuridad: ordénalos.", 6f);
             _timer = visionInterval * 0.5f;
         }
@@ -143,6 +144,7 @@ namespace CatacombsDescent
             LoseSanity(wrongMemorySanityLoss);
             SnuffLamp(snuffSeconds);
             CameraFeel.Shake(0.6f);
+            GameAudio.Sting(0.6f);
             PlaceFigure(_player.position + _player.forward * 4f);
         }
 
@@ -161,6 +163,7 @@ namespace CatacombsDescent
             foreach (var f in _fires) f.enabled = true;
             foreach (var m in Mirrors) m.gameObject.SetActive(true);
             CameraFeel.Shake(0.9f);
+            GameAudio.Sting();
             HudMessage.Show("Lo recuerdas todo. Y él también.\nCorre. Confiésate ante los espejos.", 5f);
             PlaceFigure(Center() + Vector3.forward * 4f);
             _snuffTimer = 0f;

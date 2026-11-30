@@ -50,6 +50,8 @@ namespace CatacombsDescent
                 player.AddComponent<Stamina>();
             if (player != null && player.GetComponent<CameraFeel>() == null)
                 player.AddComponent<CameraFeel>();
+            if (player != null && player.GetComponent<GameAudio>() == null)
+                player.AddComponent<GameAudio>();
             if (FindAnyObjectByType<SanityEffects>() == null)
                 gameObject.AddComponent<SanityEffects>();
 
@@ -57,7 +59,19 @@ namespace CatacombsDescent
 
             var save = SaveSystem.Pending;
             SaveSystem.Pending = null;
+            if (save != null) GameSettings.Current = (Difficulty)Mathf.Clamp(save.difficulty, 0, 2);
+            GameSettings.Apply();
+            GameManager.OnStateChanged += OnGameState;
             if (save != null && player != null) ApplySave(save, player.transform);
+        }
+
+        void OnDestroy() => GameManager.OnStateChanged -= OnGameState;
+
+        /// <summary>Descenso with permadeath: dying erases the run (GDD §20).</summary>
+        static void OnGameState(GameState s)
+        {
+            if (s == GameState.GameOver && GameSettings.Current == Difficulty.Descenso && GameSettings.Permadeath)
+                SaveSystem.Delete(SaveSystem.ActiveSlot);
         }
 
         /// <summary>

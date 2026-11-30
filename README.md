@@ -41,6 +41,9 @@ Piedra Filosofal; la única salida es hacia el fondo. Basado en el GDD del equip
 - **Vuelo (V):** solo en el editor y builds de desarrollo.
 - **Los Colgados:** cuerpos colgando del techo (niveles 1, 4 y 5). Quietos hasta que te acercas; luego alternan dormidos / inquietos (balanceo + brillo rojo). Si pasas debajo mientras están inquietos te sujetan 2.5 s y pierdes cordura. Cronometra el paso. Uno custodia un callejón secreto con una **reliquia** (recuerdo + lámpara llena).
 - **El Reflejo (jefe final, en El Fondo):** fase 1, toca los 3 recuerdos en orden cronológico (un error apaga la luz y reinicia); fase 2, te persigue (contacto letal) y apaga tu luz cada ~11 s; confíesate ante los 3 espejos (E); fase 3, toma la Piedra en el altar (E) para aceptar la culpa y ganar.
+- **Dificultad (al elegir Nueva partida):** Explorador (menos gasto de aceite/cordura, amenazas más lentas y menos dañinas), Normal, Descenso/hardcore (luz escasa, amenazas más rápidas; muerte permanente opcional en Opciones). Se guarda con la partida.
+- **Opciones:** volumen, sensibilidad del ratón y muerte permanente (menú principal y pausa).
+- **Audio (procedural, sin assets):** pasos sobre hueso/agua, respiración por cansancio o miedo, goteo 3D, golpes de terror, derrumbes, drone en el menú y coro en el final.
 - **Checkpoints:** cada entrada de nivel autoguarda (3 ranuras). Menú: Nueva partida / Continuar. Al morir: Volver al checkpoint.
 - **Notas:** fragmentos de Scarlett, George y Flamel en cada nivel; se leen en el inventario (Tab).
 
@@ -79,3 +82,11 @@ Unity.exe -batchmode -projectPath . -executeMethod CatacombsDescent.EditorTools.
 
 Erick Garcia Salgado · Isaac Jimenez Barcelata · Ximena Pulido Gutierrez ·
 Angel Santiago Murga Arcos · Alicia Fernanda Ramirez Lopez · Jonathan Ocampo Flores
+
+## Ejecutable (Windows)
+
+```
+.\tools\unity.ps1 method -Method CatacombsDescent.EditorTools.GameBuilder.BuildWindows
+```
+
+Sale en `Build/Windows/CatacombsDescent.exe` (carpeta ignorada por git; comparte la carpeta completa).

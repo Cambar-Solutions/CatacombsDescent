@@ -102,6 +102,7 @@ namespace CatacombsDescent
             if (_mover != null) _mover.frozen = true;
             if (_sanity != null) _sanity.sanity = Mathf.Max(0f, _sanity.sanity - sanityLoss);
             CameraFeel.Shake(0.8f);
+            GameAudio.Sting(0.9f);
             HudMessage.Show("Unas manos frías te sujetan desde arriba...", 3f);
         }
 
