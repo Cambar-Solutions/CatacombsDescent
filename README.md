@@ -39,6 +39,7 @@ Piedra Filosofal; la única salida es hacia el fondo. Basado en el GDD del equip
 - **Cordura visual:** sin barra; al bajar la cordura la pantalla se oscurece, pierde color, tiembla y se distorsiona (URP Volume).
 - **Cámara:** balanceo al caminar/correr, sacudida en derrumbes, aterrizajes y cuando el Perseguidor te ve; al gatear se limita mirar arriba/abajo.
 - **Vuelo (V):** solo en el editor y builds de desarrollo.
+- **Los Colgados:** cuerpos colgando del techo (niveles 1, 4 y 5). Quietos hasta que te acercas; luego alternan dormidos / inquietos (balanceo + brillo rojo). Si pasas debajo mientras están inquietos te sujetan 2.5 s y pierdes cordura. Cronometra el paso. Uno custodia un callejón secreto con una **reliquia** (recuerdo + lámpara llena).
 - **Checkpoints:** cada entrada de nivel autoguarda (3 ranuras). Menú: Nueva partida / Continuar. Al morir: Volver al checkpoint.
 - **Notas:** fragmentos de Scarlett, George y Flamel en cada nivel; se leen en el inventario (Tab).
 

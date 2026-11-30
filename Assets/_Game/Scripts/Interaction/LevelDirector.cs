@@ -89,6 +89,8 @@ namespace CatacombsDescent
             }
             foreach (var note in FindObjectsByType<FlamelNote>(FindObjectsSortMode.None))
                 if (collected.Contains(note.title)) Destroy(note.gameObject);
+            foreach (var relic in FindObjectsByType<Relic>(FindObjectsSortMode.None))
+                if (collected.Contains("Reliquia: " + relic.title)) Destroy(relic.gameObject);
 
             HudMessage.Show(LevelNames.Get(builder.Levels[level].Zone), 4f);
         }
@@ -119,7 +121,125 @@ namespace CatacombsDescent
                         FlamelNote.Create(level.Go.transform, local, notes[n], builder.candleMaterial);
                     }
                 }
+
+                PlaceHanged(level);
             }
+        }
+
+        /// <summary>
+        /// Los Colgados (GDD §12): some hang over the main route (crossed by
+        /// timing), one guards a secret dead end holding a relic (the reward).
+        /// Difficulty rises with depth (GDD §20).
+        /// </summary>
+        void PlaceHanged(CatacombsBuilder.LevelRef level)
+        {
+            int onRoute;
+            switch (level.Zone)
+            {
+                case ZoneKind.UpperCatacombs: onRoute = 0; break;
+                case ZoneKind.FloodedGallery: onRoute = 1; break;
+                case ZoneKind.InfernalLevels: onRoute = 2; break;
+                default: return; // crawl ceilings, the puzzle room and the finale stay clear
+            }
+
+            var map = level.Result.Map;
+            var route = ShortestRoute(map, level.Result.Entrance, level.Result.Exit);
+            if (route.Count < 8) return;
+            float cs = builder.cellSize;
+            var used = new HashSet<Vector2Int>();
+
+            Vector3 Local(Vector2Int c) => new Vector3((c.x + 0.5f) * cs, 0f, (c.y + 0.5f) * cs);
+
+            for (int i = 0; i < onRoute; i++)
+            {
+                var c = route[Mathf.RoundToInt(route.Count * Mathf.Lerp(0.35f, 0.7f, onRoute == 1 ? 0.5f : i / (float)(onRoute - 1)))];
+                if (level.Protected.Contains(c) || map[c.x, c.y] == Cell.Crawl) continue;
+                HangedOne.Create(level.Go.transform, Local(c), level.Ceil, builder.boneMaterial, builder.wallMaterial);
+                used.Add(c);
+            }
+
+            // Secret: a dead end at least 2 cells off the route, guarded at its mouth.
+            var routeDist = DistanceFrom(map, route);
+            Vector2Int best = default, mouth = default;
+            int bestScore = int.MaxValue;
+            for (int y = 0; y < map.Height; y++)
+            for (int x = 0; x < map.Width; x++)
+            {
+                var c = map[x, y];
+                if (c != Cell.Floor && c != Cell.Chamber && c != Cell.Water) continue;
+                int rd = routeDist[y * map.Width + x];
+                if (rd < 2) continue;
+                int open = 0; Vector2Int nb = default;
+                for (int d = 0; d < 4; d++)
+                {
+                    int nx = x + (d == 0 ? 1 : d == 1 ? -1 : 0), ny = y + (d == 2 ? 1 : d == 3 ? -1 : 0);
+                    if (map.IsWalkable(nx, ny)) { open++; nb = new Vector2Int(nx, ny); }
+                }
+                if (open != 1 || map[nb.x, nb.y] == Cell.Crawl) continue;
+                // Close to the route so it is discoverable, but clearly a side passage.
+                int score = Mathf.Abs(rd - 3);
+                if (score < bestScore) { bestScore = score; best = new Vector2Int(x, y); mouth = nb; }
+            }
+            if (bestScore == int.MaxValue) return;
+
+            HangedOne.Create(level.Go.transform, Local(mouth), level.Ceil, builder.boneMaterial, builder.wallMaterial);
+            float floorY = map[best.x, best.y] == Cell.Water ? -builder.floodDepth : 0f;
+            Relic.Create(level.Go.transform, Local(best) + Vector3.up * floorY, NoteLibrary.RelicFor(level.Zone), builder.candleMaterial);
+            level.Protected.Add(best);
+            level.Protected.Add(mouth);
+        }
+
+        static List<Vector2Int> ShortestRoute(GridMap map, Vector2Int from, Vector2Int to)
+        {
+            var prev = new int[map.Width * map.Height];
+            for (int i = 0; i < prev.Length; i++) prev[i] = -2;
+            var q = new Queue<Vector2Int>();
+            q.Enqueue(from);
+            prev[from.y * map.Width + from.x] = -1;
+            while (q.Count > 0)
+            {
+                var p = q.Dequeue();
+                if (p == to) break;
+                for (int d = 0; d < 4; d++)
+                {
+                    int nx = p.x + (d == 0 ? 1 : d == 1 ? -1 : 0), ny = p.y + (d == 2 ? 1 : d == 3 ? -1 : 0);
+                    if (!map.IsWalkable(nx, ny)) continue;
+                    int i = ny * map.Width + nx;
+                    if (prev[i] != -2) continue;
+                    prev[i] = p.y * map.Width + p.x;
+                    q.Enqueue(new Vector2Int(nx, ny));
+                }
+            }
+            var path = new List<Vector2Int>();
+            int cur = to.y * map.Width + to.x;
+            if (prev[cur] == -2) return path;
+            while (cur >= 0) { path.Add(new Vector2Int(cur % map.Width, cur / map.Width)); cur = prev[cur]; }
+            path.Reverse();
+            return path;
+        }
+
+        static int[] DistanceFrom(GridMap map, List<Vector2Int> sources)
+        {
+            var dist = new int[map.Width * map.Height];
+            for (int i = 0; i < dist.Length; i++) dist[i] = -1;
+            var q = new Queue<Vector2Int>();
+            foreach (var s in sources) { dist[s.y * map.Width + s.x] = 0; q.Enqueue(s); }
+            while (q.Count > 0)
+            {
+                var p = q.Dequeue();
+                int d0 = dist[p.y * map.Width + p.x];
+                for (int d = 0; d < 4; d++)
+                {
+                    int nx = p.x + (d == 0 ? 1 : d == 1 ? -1 : 0), ny = p.y + (d == 2 ? 1 : d == 3 ? -1 : 0);
+                    if (!map.IsWalkable(nx, ny)) continue;
+                    int i = ny * map.Width + nx;
+                    if (dist[i] >= 0) continue;
+                    dist[i] = d0 + 1;
+                    q.Enqueue(new Vector2Int(nx, ny));
+                }
+            }
+            for (int i = 0; i < dist.Length; i++) if (dist[i] < 0) dist[i] = int.MaxValue;
+            return dist;
         }
 
         /// <summary>
@@ -174,6 +294,25 @@ namespace CatacombsDescent
     /// <summary>The notes and story fragments placed in each GDD area (§8, §9, §18).</summary>
     public static class NoteLibrary
     {
+        /// <summary>The relic guarded by Los Colgados in each level that has one.</summary>
+        public static NoteData RelicFor(ZoneKind zone)
+        {
+            switch (zone)
+            {
+                case ZoneKind.UpperCatacombs:
+                    return new NoteData("El reloj de papá",
+                        "Su reloj de bolsillo, parado a las 3:12. La hora en que murió.\n\nNo sé cómo llegó aquí abajo. Lo traía puesto en el funeral.");
+                case ZoneKind.FloodedGallery:
+                    return new NoteData("Medalla de natación",
+                        "\"Tom Hughes — 1er lugar, 1992\". George nunca nos dijo el nombre de su hermano.\n\nLa medalla está seca. Todo lo demás aquí gotea.");
+                case ZoneKind.InfernalLevels:
+                    return new NoteData("Mi teléfono",
+                        "Es mi teléfono. Lo tengo en el bolsillo y, a la vez, aquí en la piedra.\n\nPantalla: \"1 llamada perdida — Papá\".");
+                default:
+                    return new NoteData("Reliquia", "Un objeto que no debería estar aquí.");
+            }
+        }
+
         public static List<NoteData> ForZone(ZoneKind zone)
         {
             var list = new List<NoteData>();

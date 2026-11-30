@@ -57,6 +57,16 @@ namespace CatacombsDescent
                 return;
             }
 
+            if (frozen)
+            {
+                // Held (e.g. by a Colgado): can look around, cannot move.
+                IsWalking = false;
+                IsSprinting = false;
+                HandleCursor();
+                if (_cursorLocked) Look();
+                return;
+            }
+
             HandleCursor();
             if (_cursorLocked) Look();
             Move();
@@ -127,6 +137,8 @@ namespace CatacombsDescent
             }
         }
 
+        /// <summary>Movement locked (look still works). Set by threats that hold the player.</summary>
+        [System.NonSerialized] public bool frozen;
         /// <summary>Max look up/down in degrees; CrouchHide narrows it while crawling.</summary>
         [System.NonSerialized] public float pitchLimit = 89f;
         /// <summary>Set false by <see cref="Stamina"/> when exhausted.</summary>

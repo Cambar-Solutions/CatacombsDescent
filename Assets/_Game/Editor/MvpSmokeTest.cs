@@ -209,6 +209,35 @@ namespace CatacombsDescent.EditorTools
                         if (note.title == pickedTitle) stillInWorld = true;
                     Check(!stillInWorld, "collected note not respawned");
                     if (gm == null) { Finish(); yield break; }
+
+                    // --- Los Colgados: grab only while Restless, then release ---
+                    var hanged = Object.FindObjectsByType<HangedOne>(FindObjectsSortMode.None);
+                    Check(hanged.Length >= 3, $"Los Colgados placed (got {hanged.Length})");
+                    int relics = Object.FindObjectsByType<Relic>(FindObjectsSortMode.None).Length;
+                    Check(relics >= 2, $"guarded relics placed (got {relics})");
+                    if (hanged.Length > 0 && player != null)
+                    {
+                        var h = hanged[0];
+                        foreach (var cand in hanged) if (cand.transform.position.y > h.transform.position.y) h = cand;
+                        var mover = player.GetComponent<CreativePlayer>();
+                        var san = player.GetComponent<SanitySystem>();
+                        if (san != null) san.sanity = 1f;
+                        DescentHatch.Teleport(player.transform, h.transform.position + Vector3.up * 1.2f);
+                        float limit = Time.realtimeSinceStartup + 9f;
+                        bool sawHold = false, frozenWhileHeld = false;
+                        while (Time.realtimeSinceStartup < limit && !sawHold)
+                        {
+                            yield return null;
+                            if (h.State == HangedOne.Phase.Holding) { sawHold = true; frozenWhileHeld = mover != null && mover.frozen; }
+                        }
+                        Check(sawHold, "Colgado grabs a player standing under it once Restless");
+                        Check(frozenWhileHeld, "grabbed player cannot move");
+                        Check(san == null || san.sanity < 0.8f, $"grab costs sanity (sanity={san?.sanity:F2})");
+                        float rel = Time.realtimeSinceStartup + h.holdSeconds + 1f;
+                        while (Time.realtimeSinceStartup < rel) yield return null;
+                        Check(mover == null || !mover.frozen, "Colgado releases the player");
+                        Check(h.State == HangedOne.Phase.Spent, $"Colgado rests after a grab (got {h.State})");
+                    }
                 }
                 else Fail("no level-0 hatch / interactor to test descent");
 
