@@ -10,5 +10,6 @@
   Objetos de gameplay nuevos los coloca `Interaction/LevelDirector.cs` (se autoinstala al cargar la escena).
 - 6 niveles = zonas del GDD (`ZoneKind`). Se baja con `DescentHatch` (E) en la celda de salida.
 - Antes de tocar celdas del mapa en runtime: respetar `LevelRef.Protected` y `WouldCutOffExit`.
+- Cada MonoBehaviour/ScriptableObject en su propio archivo con el mismo nombre. Si no, el build se cierra al abrir ("level0 is corrupted").
 - Editar archivos con str_replace/fs_write. NO usar `Get-Content | Set-Content` (PowerShell 5 rompe los acentos de UTF-8 sin BOM).
 - Build Windows: `.\tools\unity.ps1 method -Method CatacombsDescent.EditorTools.GameBuilder.BuildWindows` (~10 min).
