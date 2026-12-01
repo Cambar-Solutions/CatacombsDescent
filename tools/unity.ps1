@@ -3,10 +3,11 @@
 #   .\tools\unity.ps1 scene                   -> regenera la escena Catacombs
 #   .\tools\unity.ps1 smoke                   -> corre MvpSmokeTest (playmode headless)
 #   .\tools\unity.ps1 method Ns.Clase.Metodo  -> ejecuta cualquier metodo estatico del Editor
+#   .\tools\unity.ps1 import -Method <ruta.unitypackage> -> importa un paquete de la Asset Store
 #   .\tools\unity.ps1 check                   -> compila los scripts con Roslyn SIN abrir Unity
 #                                                (no necesita licencia; segundos en vez de minutos)
 param(
-    [Parameter(Mandatory=$true)][ValidateSet('compile','scene','smoke','method','check','shots')][string]$Task,
+    [Parameter(Mandatory=$true)][ValidateSet('compile','scene','smoke','method','check','shots','import')][string]$Task,
     [string]$Method
 )
 
@@ -54,13 +55,14 @@ switch ($Task) {
     'smoke'   { $args = $args | Where-Object { $_ -ne '-nographics' }; $args += @('-executeMethod', 'CatacombsDescent.EditorTools.MvpSmokeTest.Run') }
     'shots'   { $args = $args | Where-Object { $_ -ne '-nographics' }; $args += @('-executeMethod', 'CatacombsDescent.EditorTools.ScreenshotTour.Run') }
     'method'  { if (-not $Method) { Write-Error 'Falta -Method'; exit 2 }; $args += @('-quit', '-executeMethod', $Method) }
+    'import'  { if (-not (Test-Path $Method)) { Write-Error "No existe el paquete: $Method"; exit 2 }; $args += @('-quit', '-importPackage', "`"$Method`"") }
 }
 
 $p = Start-Process -FilePath $unity -ArgumentList $args -Wait -PassThru -NoNewWindow
 Write-Host "Unity exit code: $($p.ExitCode)"
 
 # Solo lo relevante, para gastar pocos tokens.
-$pat = 'error CS\d+|\bException\b|\[Smoke|\[MVP|\[Shots|FAIL|PASS|Compilation failed|\[GameManager\]'
+$pat = 'error CS\d+|\bException\b|\[Smoke|\[MVP|\[Shots|\[CharacterLibrary|FAIL|PASS|Compilation failed|\[GameManager\]'
 $hits = Select-String -Path $log -Pattern $pat -CaseSensitive | ForEach-Object { $_.Line.Trim() } | Select-Object -Unique -First 40
 if ($hits) { $hits } else { Write-Host '(sin errores ni resultados relevantes en el log)' }
 Write-Host "Log completo: $log"

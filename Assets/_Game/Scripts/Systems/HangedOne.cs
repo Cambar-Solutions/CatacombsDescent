@@ -31,6 +31,7 @@ namespace CatacombsDescent
         CreativePlayer _mover;
         SanitySystem _sanity;
         Transform _body;
+        HangedPose _corpse;
         Light _glow;
         float _timer;
         float _swayPhase;
@@ -45,6 +46,7 @@ namespace CatacombsDescent
                 _sanity = go.GetComponent<SanitySystem>();
             }
             _body = transform.Find("Body");
+            _corpse = GetComponentInChildren<HangedPose>();
             _glow = GetComponentInChildren<Light>();
             if (_glow != null) _glow.intensity = 0f;
             _swayPhase = Random.value * 10f;
@@ -93,6 +95,10 @@ namespace CatacombsDescent
         {
             State = p;
             _timer = 0f;
+            if (_corpse == null) return;
+            // Dead still while asleep; spasms when restless; arms up when it holds you.
+            _corpse.agitation = p == Phase.Restless ? 1f : p == Phase.Holding ? 0.35f : 0f;
+            _corpse.reach = p == Phase.Holding ? 1f : 0f;
         }
 
         void Grab()
@@ -154,21 +160,21 @@ namespace CatacombsDescent
             Prim(PrimitiveType.Cylinder, body.transform, new Vector3(0f, -ropeLen * 0.5f, 0f),
                  new Vector3(0.035f, ropeLen * 0.5f, 0.035f), ropeMat);
             float neck = -ropeLen - 0.12f;
-            // Burlap hood over the head, lolling to one side (broken neck).
-            var head = Prim(PrimitiveType.Sphere, body.transform, new Vector3(0.06f, neck - 0.02f, 0.04f),
-                            new Vector3(0.27f, 0.32f, 0.27f), bodyMat);
-            head.localRotation = Quaternion.Euler(0f, 0f, 28f);
             // Noose knot.
             Prim(PrimitiveType.Sphere, body.transform, new Vector3(-0.04f, neck + 0.13f, 0f), Vector3.one * 0.09f, ropeMat);
-            // Narrow, slumped torso in a long smock.
-            var torso = Prim(PrimitiveType.Capsule, body.transform, new Vector3(0f, neck - 0.6f, 0f),
-                             new Vector3(0.36f, 0.48f, 0.24f), bodyMat);
-            torso.localRotation = Quaternion.Euler(4f, 0f, -3f);
-            // Long limp arms and dangling legs, feet pointing down.
-            Limb(body.transform, new Vector3(-0.24f, neck - 0.55f, 0.02f), 0.46f, 6f, bodyMat);
-            Limb(body.transform, new Vector3(0.24f, neck - 0.6f, 0.02f), 0.46f, -4f, bodyMat);
-            Limb(body.transform, new Vector3(-0.09f, neck - 1.25f, 0f), 0.42f, 2f, bodyMat);
-            Limb(body.transform, new Vector3(0.1f, neck - 1.22f, 0.03f), 0.42f, -6f, bodyMat);
+
+            // Realistic corpse from the Asset Store if imported: feet dangling
+            // ~0.3 m off the floor, head lolling, barely moving until it wakes.
+            var lib = CharacterLibrary.Get();
+            var corpse = CharacterLibrary.Spawn(lib != null ? lib.maleZombie : null, body.transform, 1.8f);
+            if (corpse != null)
+            {
+                corpse.transform.localPosition = new Vector3(0f, neck + 0.22f - 1.8f, 0f);
+                corpse.autoLocomotion = false;
+                corpse.enabled = false;
+                corpse.gameObject.AddComponent<HangedPose>().neckAnchorLocal = new Vector3(0f, neck + 0.05f, 0f);
+            }
+            else BuildPrimitiveBody(body.transform, neck, bodyMat);
 
             var glowGo = new GameObject("ColdGlow");
             glowGo.transform.SetParent(body.transform, false);
@@ -181,6 +187,19 @@ namespace CatacombsDescent
             l.intensity = 0f;
 
             return root.AddComponent<HangedOne>();
+        }
+
+        /// <summary>Fallback figure (no Asset Store packages): hooded burlap body from primitives.</summary>
+        static void BuildPrimitiveBody(Transform body, float neck, Material mat)
+        {
+            Prim(PrimitiveType.Sphere, body, new Vector3(0.06f, neck - 0.02f, 0.04f), new Vector3(0.27f, 0.32f, 0.27f), mat)
+                .localRotation = Quaternion.Euler(0f, 0f, 28f);
+            Prim(PrimitiveType.Capsule, body, new Vector3(0f, neck - 0.6f, 0f), new Vector3(0.36f, 0.48f, 0.24f), mat)
+                .localRotation = Quaternion.Euler(4f, 0f, -3f);
+            Limb(body, new Vector3(-0.24f, neck - 0.55f, 0.02f), 0.46f, 6f, mat);
+            Limb(body, new Vector3(0.24f, neck - 0.6f, 0.02f), 0.46f, -4f, mat);
+            Limb(body, new Vector3(-0.09f, neck - 1.25f, 0f), 0.42f, 2f, mat);
+            Limb(body, new Vector3(0.1f, neck - 1.22f, 0.03f), 0.42f, -6f, mat);
         }
 
         static Transform Prim(PrimitiveType type, Transform parent, Vector3 pos, Vector3 scale, Material mat)

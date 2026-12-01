@@ -64,3 +64,12 @@ Thumbs.db
 
 # Project debug/working logs (keep repo clean)
 *.log
+
+# Unity Asset Store packages: licensed per user (Standard EULA), never publish in a public repo.
+# Re-import with: .\tools\import-store-assets.ps1  (after "Add to My Assets" + Download in Package Manager)
+/[Aa]ssets/Female Zombie/
+/[Aa]ssets/Female Zombie.meta
+/[Aa]ssets/Kevin Iglesias/
+/[Aa]ssets/Kevin Iglesias.meta
+/[Aa]ssets/ZombieMale_AAB/
+/[Aa]ssets/ZombieMale_AAB.meta

@@ -40,7 +40,7 @@ namespace CatacombsDescent
         public float chaseSpeed = 2.4f;
         public float retreatSpeed = 4.5f;
         [Tooltip("Vertical offset kept below the player's eye line while chasing.")]
-        public float floorDrop = 0.6f;
+        public float floorDrop = 0f; // player pivot is at the feet
 
         [Header("Torch repel")]
         [Tooltip("If the lit torch points within this angle of the Pursuer, it is repelled.")]
@@ -76,6 +76,54 @@ namespace CatacombsDescent
         Vector3 _lastKnown;           // where the player was last seen while chasing
 
         [SerializeField] Color _shadowColor = new Color(0.015f, 0.015f, 0.02f);
+
+        ZombieAnimDriver _model;
+        Renderer[] _modelRenderers;
+
+        /// <summary>Cold blue flames licking off the body surface (additive particles).</summary>
+        static void AddColdFire(GameObject model)
+        {
+            var mat = Resources.Load<Material>("Mat_Dust");
+            SkinnedMeshRenderer biggest = null;
+            foreach (var s in model.GetComponentsInChildren<SkinnedMeshRenderer>())
+                if (biggest == null || s.bounds.size.sqrMagnitude > biggest.bounds.size.sqrMagnitude) biggest = s;
+            if (mat == null || biggest == null) return;
+
+            var go = new GameObject("ColdFire");
+            go.transform.SetParent(model.transform, false);
+            var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = ps.main;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.4f, 0.9f);
+            main.startSpeed = 0f;
+            main.startSize = new ParticleSystem.MinMaxCurve(0.05f, 0.16f);
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.3f, 0.55f, 1f), new Color(0.6f, 0.85f, 1f));
+            main.gravityModifier = -0.25f; // flames rise
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.maxParticles = 400;
+            var em = ps.emission;
+            em.rateOverTime = 260f;
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.SkinnedMeshRenderer;
+            shape.skinnedMeshRenderer = biggest;
+            var size = ps.sizeOverLifetime;
+            size.enabled = true;
+            size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 1f, 1f, 0f));
+            var r = go.GetComponent<ParticleSystemRenderer>();
+            r.sharedMaterial = mat;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            ps.Play();
+
+            // The fire gives off a weak cold light: you see it coming in the dark.
+            var light = new GameObject("ColdFireLight").AddComponent<Light>();
+            light.transform.SetParent(model.transform, false);
+            light.transform.localPosition = new Vector3(0f, 1.2f, 0f);
+            light.type = LightType.Point;
+            light.color = new Color(0.35f, 0.55f, 1f);
+            light.range = 4f;
+            light.intensity = 0.9f;
+            light.shadows = LightShadows.None;
+        }
 
         void Start()
         {
@@ -117,6 +165,25 @@ namespace CatacombsDescent
 
         void BuildVisual()
         {
+            // El Ardiente (GDD §12): a charred corpse burning with cold blue fire,
+            // when the Asset Store zombie is imported; otherwise a shadow billboard.
+            var lib = CharacterLibrary.Get();
+            var body = new GameObject("ElArdiente");
+            body.transform.SetParent(transform, false);
+            var model = CharacterLibrary.Spawn(lib != null ? lib.maleZombie : null, body.transform, 1.85f);
+            if (model != null)
+            {
+                _t = body.transform;
+                model.transform.localRotation = Quaternion.Euler(0f, 180f, 0f); // Billboard() faces -look
+                model.walkReference = 1.1f;
+                CharacterLibrary.Tint(model.gameObject, new Color(0.22f, 0.24f, 0.3f), 0.55f);
+                _model = model;
+                _modelRenderers = model.GetComponentsInChildren<Renderer>();
+                AddColdFire(model.gameObject);
+                return;
+            }
+            Destroy(body);
+
             var shader = Shader.Find("Universal Render Pipeline/Unlit");
             if (shader == null) shader = Shader.Find("Sprites/Default");
             if (shader == null) shader = Shader.Find("Unlit/Transparent");
@@ -168,7 +235,7 @@ namespace CatacombsDescent
             // Lurk unseen until the player wanders near while in darkness, then
             // reveal and give chase.
             float d = PlayerDistance();
-            if (!_mr.enabled && d <= lurkAppearDist && InDarkness())
+            if (!IsShown() && d <= lurkAppearDist && InDarkness())
             {
                 _t.position = SpawnBehindOrNear();
                 SetVisible(true);
@@ -333,9 +400,12 @@ namespace CatacombsDescent
                 _t.rotation = Quaternion.LookRotation(-look.normalized, Vector3.up);
         }
 
+        bool IsShown() => _model != null ? _model.gameObject.activeSelf : _mr != null && _mr.enabled;
+
         void SetVisible(bool on)
         {
             if (_mr != null) _mr.enabled = on;
+            if (_model != null) _model.gameObject.SetActive(on);
             if (!on) { _alpha = 0f; SetAlpha(0f); }
         }
 
@@ -344,12 +414,24 @@ namespace CatacombsDescent
             float rate = goal > _alpha ? fadeInTime : fadeOutTime;
             _alpha = Mathf.MoveTowards(_alpha, goal, Time.deltaTime / Mathf.Max(0.01f, rate));
             SetAlpha(_alpha);
-            if (_alpha <= 0.001f && goal <= 0f && _mr != null && _state == St.Idle)
-                _mr.enabled = false;
+            if (_alpha <= 0.001f && goal <= 0f && _state == St.Idle)
+            {
+                if (_mr != null) _mr.enabled = false;
+                if (_model != null) _model.gameObject.SetActive(false);
+            }
         }
 
         void SetAlpha(float a)
         {
+            if (_modelRenderers != null)
+            {
+                // Opaque model: it materialises by flickering in and out, like a
+                // failing light, until it is fully there.
+                if (a > 0.001f && !_model.gameObject.activeSelf) _model.gameObject.SetActive(true);
+                bool show = a >= maxAlpha - 0.01f || Random.value < a;
+                foreach (var r in _modelRenderers) r.enabled = show;
+                return;
+            }
             if (_mat == null) return;
             var c = _mat.color; c.a = a; _mat.color = c;
             if (_mat.HasProperty("_BaseColor"))

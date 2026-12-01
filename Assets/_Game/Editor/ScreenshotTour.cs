@@ -82,6 +82,7 @@ namespace CatacombsDescent.EditorTools
             if (hanged.Length > 0)
             {
                 var h = hanged[0].transform;
+                foreach (var cand in hanged) if (cand.transform.position.y > h.position.y) h = cand.transform;
                 // Stand in the clearest direction from it, up to 3 m away.
                 Vector3 eye = h.position + Vector3.up * 1.6f, bestDir = Vector3.forward;
                 float bestDist = 0f;
@@ -95,6 +96,45 @@ namespace CatacombsDescent.EditorTools
                 LookAt(player, cam, h.position + Vector3.up * 1.4f);
                 yield return Wait(1.2f);
                 Capture(cam, "colgado");
+            }
+
+            // El Ardiente and El Reflejo, posed 3 m in front of the camera on level 0.
+            {
+                var lv0 = builder.Levels[0];
+                DescentHatch.Teleport(player, lv0.EntranceWorld + new Vector3(cs * 0.5f, 0.1f, cs * 0.5f));
+                FaceOpenest(player, cam);
+                cam.transform.localRotation = Quaternion.Euler(4f, 0f, 0f);
+                yield return Wait(0.3f);
+                Vector3 front = player.position + player.forward * 3f;
+
+                var pursuer = Object.FindAnyObjectByType<Pursuer>(FindObjectsInactive.Include);
+                var ardiente = pursuer != null ? pursuer.transform.Find("ElArdiente") : null;
+                if (ardiente != null)
+                {
+                    pursuer.enabled = false;
+                    pursuer.gameObject.SetActive(true);
+                    foreach (Transform c in ardiente) c.gameObject.SetActive(true);
+                    foreach (var r in ardiente.GetComponentsInChildren<Renderer>(true)) r.enabled = true;
+                    ardiente.position = front;
+                    ardiente.rotation = Quaternion.LookRotation(player.position - front) * Quaternion.Euler(0f, 180f, 0f);
+                    yield return Wait(1.5f);
+                    Capture(cam, "ardiente");
+                    ardiente.gameObject.SetActive(false);
+                }
+
+                var boss = Object.FindAnyObjectByType<ReflectionBoss>();
+                var reflejo = boss != null ? boss.transform.Find("ElReflejo") : null;
+                if (reflejo != null)
+                {
+                    boss.enabled = false;
+                    reflejo.gameObject.SetActive(true);
+                    reflejo.position = front;
+                    var look = player.position - front; look.y = 0f;
+                    reflejo.rotation = Quaternion.LookRotation(look);
+                    yield return Wait(1.5f);
+                    Capture(cam, "reflejo");
+                    reflejo.gameObject.SetActive(false);
+                }
             }
 
             // Flooded gallery: stand in water if any cell is flooded.

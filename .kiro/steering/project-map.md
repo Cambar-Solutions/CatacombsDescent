@@ -24,6 +24,7 @@ Todo en `Assets/_Game/`. Namespace `CatacombsDescent`. Sin assets externos salvo
 | Inventario/notas (Tab) | `Interaction/Journal.cs` |
 | Bajar de nivel + checkpoint | `Interaction/DescentHatch.cs` |
 | Puzzle Flamel | `Interaction/AlchemyPuzzle.cs` |
+| Personajes de la Asset Store (zombis), pose de ahorcado, animador | Scripts/Characters/CharacterLibrary.cs (CharacterLibrary.Spawn, HangedPose, ZombieAnimDriver); se arma con Editor/CharacterLibraryBuilder.cs. Paquetes fuera de git: 	ools/import-store-assets.ps1 |
 | Enemigos: Perseguidor / Colgados / Reflejo | `Systems/Pursuer.cs`, `Systems/HangedOne.cs`, `Systems/ReflectionBoss.cs` |
 | Cordura (lógica / efectos URP) | `Systems/SanitySystem.cs` / `Systems/SanityEffects.cs` + `Resources/SanityVolumeProfile.asset` |
 | Linterna, aceite, `Snuff` | `Scripts/OilLamp.cs`, `OilPickup.cs`, `LampHud.cs` |
@@ -37,5 +38,6 @@ Todo en `Assets/_Game/`. Namespace `CatacombsDescent`. Sin assets externos salvo
 - `check` compila con Roslyn en segundos (sin Unity). Usar siempre primero.
 - `smoke` prueba de juego headless (`Editor/MvpSmokeTest.cs`): añadir ahí cada mecánica nueva.
 - `shots` capturas del juego en `Logs/shots/*.png` (`Editor/ScreenshotTour.cs`) para revisar lo visual con read_file.
+- `import -Method <.unitypackage>` importa un paquete; `import-store-assets.ps1` importa los de la tienda y arma la biblioteca.
 - `scene` regenera la escena; `method -Method X.Y.Z` ejecuta cualquier método del editor.
 - Build Windows: `method -Method CatacombsDescent.EditorTools.GameBuilder.BuildWindows`.

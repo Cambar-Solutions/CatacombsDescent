@@ -393,12 +393,40 @@ namespace CatacombsDescent
         static GameObject BuildFigure(Transform parent)
         {
             var shader = Shader.Find("Universal Render Pipeline/Unlit");
+            var fig = new GameObject("ElReflejo");
+            fig.transform.SetParent(parent, false);
+
+            // Realistic woman (Asset Store) dyed a wet, glossy black: Scarlett's
+            // silhouette made of shadow, with only her pale eyes catching the lamp.
+            var lib = CharacterLibrary.Get();
+            var woman = CharacterLibrary.Spawn(lib != null ? lib.femaleZombie : null, fig.transform, 1.72f);
+            if (woman != null)
+            {
+                woman.walkReference = 1.3f;
+                CharacterLibrary.Tint(woman.gameObject, new Color(0.02f, 0.02f, 0.03f), 0.9f);
+                var head = woman.Animator != null && woman.Animator.isHuman ? woman.Animator.GetBoneTransform(HumanBodyBones.Head) : null;
+                if (head != null)
+                {
+                    var eyeMat = shader != null ? new Material(shader) : null;
+                    if (eyeMat != null) { eyeMat.color = new Color(0.85f, 0.9f, 1f); if (eyeMat.HasProperty("_BaseColor")) eyeMat.SetColor("_BaseColor", eyeMat.color); }
+                    // Eye offsets in the figure's space, converted into the head bone's.
+                    foreach (float side in new[] { -0.032f, 0.032f })
+                    {
+                        Vector3 world = head.position + fig.transform.TransformVector(new Vector3(side, 0.04f, 0.09f));
+                        var eye = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                        Object.Destroy(eye.GetComponent<Collider>());
+                        eye.transform.SetParent(head, true);
+                        eye.transform.position = world;
+                        eye.transform.localScale = Vector3.one * (0.022f / Mathf.Max(0.0001f, head.lossyScale.x));
+                        if (eyeMat != null) eye.GetComponent<MeshRenderer>().sharedMaterial = eyeMat;
+                    }
+                }
+                return fig;
+            }
+
             var mat = shader != null ? new Material(shader) : null;
             var black = new Color(0.015f, 0.015f, 0.025f);
             if (mat != null) { mat.color = black; if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", black); }
-
-            var fig = new GameObject("ElReflejo");
-            fig.transform.SetParent(parent, false);
             Part(PrimitiveType.Capsule, fig.transform, new Vector3(0f, 1.0f, 0f), new Vector3(0.45f, 0.6f, 0.3f), mat);
             Part(PrimitiveType.Sphere, fig.transform, new Vector3(0f, 1.72f, 0f), new Vector3(0.26f, 0.3f, 0.26f), mat);
             Part(PrimitiveType.Capsule, fig.transform, new Vector3(-0.3f, 1.0f, 0f), new Vector3(0.1f, 0.42f, 0.1f), mat);

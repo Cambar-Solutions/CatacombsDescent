@@ -10,6 +10,16 @@ Piedra Filosofal; la única salida es hacia el fondo. Basado en el GDD del equip
 - Abrir el proyecto con Unity Hub y cargar la escena **`Assets/_Game/Scenes/Catacombs.unity`**.
 - Darle **Play** ▶. El juego arranca en el menú principal.
 
+## Personajes de la Asset Store (solo para quien abre el proyecto en Unity)
+
+Los zombis realistas vienen de 3 paquetes gratuitos de la Unity Asset Store y **no están en git** (su licencia no permite publicarlos). El ejecutable ya los incluye. Para trabajar en Unity:
+
+1. En la Asset Store, *Add to My Assets*: FREE Zombie Male AAB, Free Female Zombie, Zombie Monster Animations FREE.
+2. Unity > Window > Package Manager > My Assets > *Download* los 3, y cierra Unity.
+3. `.\tools\import-store-assets.ps1`
+
+Sin ellos el juego funciona con figuras simples.
+
 ## Controles
 
 | Acción | Tecla |
