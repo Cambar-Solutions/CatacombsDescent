@@ -4,6 +4,10 @@ Survival horror en primera persona en las catacumbas de París. Desciende buscan
 Piedra Filosofal; la única salida es hacia el fondo. Basado en el GDD del equipo
 (*Así en la Tierra como en el Infierno* / *As Above, So Below*).
 
+## Descargar y jugar
+
+Ejecutable de Windows listo para jugar (sin Unity): [Releases](https://github.com/Cambar-Solutions/CatacombsDescent/releases/latest). Descarga `CatacombsDescent-Windows.zip`, descomprímelo completo y abre `CatacombsDescent.exe`.
+
 ## Requisitos
 
 - **Unity 6000.6.0f1** (exacta — el proyecto usa URP y el Input System).
