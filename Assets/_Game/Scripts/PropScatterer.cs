@@ -21,7 +21,6 @@ namespace CatacombsDescent
             public float candleDensity;
             public float columnChance;  // per chamber
             public float rubbleDensity;
-            public bool skullWalls;     // dense skull dressing on walls
         }
 
         public static Palette PaletteFor(ZoneKind zone)
@@ -29,17 +28,17 @@ namespace CatacombsDescent
             switch (zone)
             {
                 case ZoneKind.UpperCatacombs:
-                    return new Palette { boneDensity = 6f, candleDensity = 1.2f, columnChance = 0.3f, rubbleDensity = 1.5f, skullWalls = true };
+                    return new Palette { boneDensity = 6f, candleDensity = 1.2f, columnChance = 0.3f, rubbleDensity = 1.5f };
                 case ZoneKind.FlamelChamber:
-                    return new Palette { boneDensity = 2f, candleDensity = 2.5f, columnChance = 0.9f, rubbleDensity = 0.5f, skullWalls = true };
+                    return new Palette { boneDensity = 2f, candleDensity = 2.5f, columnChance = 0.9f, rubbleDensity = 0.5f };
                 case ZoneKind.NarrowPassage:
-                    return new Palette { boneDensity = 8f, candleDensity = 0.3f, columnChance = 0f, rubbleDensity = 3f, skullWalls = true };
+                    return new Palette { boneDensity = 8f, candleDensity = 0.3f, columnChance = 0f, rubbleDensity = 3f };
                 case ZoneKind.FloodedGallery:
-                    return new Palette { boneDensity = 3f, candleDensity = 0.6f, columnChance = 0.4f, rubbleDensity = 2f, skullWalls = true };
+                    return new Palette { boneDensity = 3f, candleDensity = 0.6f, columnChance = 0.4f, rubbleDensity = 2f };
                 case ZoneKind.InfernalLevels:
-                    return new Palette { boneDensity = 5f, candleDensity = 1.8f, columnChance = 0.6f, rubbleDensity = 2.5f, skullWalls = true };
+                    return new Palette { boneDensity = 5f, candleDensity = 1.8f, columnChance = 0.6f, rubbleDensity = 2.5f };
                 case ZoneKind.TheBottom:
-                    return new Palette { boneDensity = 2f, candleDensity = 4f, columnChance = 0f, rubbleDensity = 0.5f, skullWalls = false };
+                    return new Palette { boneDensity = 2f, candleDensity = 4f, columnChance = 0f, rubbleDensity = 0.5f };
                 default:
                     return new Palette { boneDensity = 2f, candleDensity = 1f, columnChance = 0.3f, rubbleDensity = 1.5f };
             }
@@ -85,10 +84,6 @@ namespace CatacombsDescent
             int oilFlasks = Mathf.Clamp(Mathf.RoundToInt(cellCount / 100f * 1.2f), 2, 12);
             for (int i = 0; i < oilFlasks; i++)
                 SpawnOil(propsT, RandomCell(rng, floorCells), cellSize, rng, candleMat);
-
-            // Skulls & bones embedded in the walls (Paris catacombs ossuary look).
-            if (pal.skullWalls)
-                EmbedWallBones(propsT, map, rng, cellSize, wallHeight, boneMat);
 
             // Columns in chambers (BSP rooms).
             foreach (var room in level.Rooms)
@@ -159,6 +154,23 @@ namespace CatacombsDescent
             l.range = rng.Range(1.6f, 2.4f);       // tight pool — a candle, not a lamp
             l.intensity = rng.Range(0.5f, 0.9f);   // faint; your torch is the real light
             l.shadows = LightShadows.None;
+
+            // A small flame on the wick, flickering with its light.
+            var flameMat = Resources.Load<Material>("Mat_Flame");
+            var flame = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            flame.name = "Flame";
+            flame.transform.SetParent(candle.transform, false);
+            flame.transform.localPosition = new Vector3(0f, 1.25f, 0f);
+            // Undo the candle's thin non-uniform scale so the flame keeps its shape.
+            var cs3 = candle.transform.localScale;
+            flame.transform.localScale = new Vector3(0.025f / cs3.x, 0.06f / cs3.y, 0.025f / cs3.z);
+            if (flameMat) flame.GetComponent<MeshRenderer>().sharedMaterial = flameMat;
+            flame.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            Object.DestroyImmediate(flame.GetComponent<Collider>());
+
+            var flicker = candle.AddComponent<CandleFlicker>();
+            flicker.flameLight = l;
+            flicker.flame = flame.transform;
         }
 
         static void SpawnRubble(Transform parent, Vector2Int cell, float cs, RngXorShift rng, Material mat)
@@ -171,114 +183,6 @@ namespace CatacombsDescent
             r.transform.localRotation = Quaternion.Euler(rng.Range(-15f, 15f), rng.Range(0f, 360f), rng.Range(-15f, 15f));
             if (mat) r.GetComponent<MeshRenderer>().sharedMaterial = mat;
             Object.DestroyImmediate(r.GetComponent<Collider>());
-        }
-
-        // Studs skulls and bones into wall faces along the ossuary corridors.
-        static void EmbedWallBones(Transform parent, GridMap map, RngXorShift rng,
-            float cs, float wallHeight, Material mat)
-        {
-            var group = new GameObject("WallBones");
-            group.transform.SetParent(parent, false);
-
-            // Cardinal directions: offset into the wall + face normal.
-            var dirs = new (int dx, int dy)[] { (1, 0), (-1, 0), (0, 1), (0, -1) };
-
-            for (int y = 1; y < map.Height - 1; y++)
-            for (int x = 1; x < map.Width - 1; x++)
-            {
-                if (!GridMap.IsWalkable(map[x, y]) || map[x, y] == Cell.Crawl) continue;
-
-                foreach (var d in dirs)
-                {
-                    if (map.Get(x + d.dx, y + d.dy) != Cell.Rock) continue;
-                    if (!rng.Chance(0.35f)) continue; // only some wall segments
-
-                    // Position on the wall face of this cell.
-                    float baseX = (x + 0.5f) * cs + d.dx * (cs * 0.48f);
-                    float baseZ = (y + 0.5f) * cs + d.dy * (cs * 0.48f);
-                    // Lateral jitter along the wall.
-                    float along = rng.Range(-cs * 0.35f, cs * 0.35f);
-                    float ox = d.dx != 0 ? 0f : along;
-                    float oz = d.dy != 0 ? 0f : along;
-
-                    // Stack 1-3 skulls/bones at varying heights.
-                    int count = rng.Range(1, 4);
-                    for (int k = 0; k < count; k++)
-                    {
-                        float hgt = rng.Range(0.4f, wallHeight - 0.4f);
-                        var pos = new Vector3(baseX + ox, hgt, baseZ + oz);
-
-                        if (rng.Chance(0.55f))
-                            MakeSkull(group.transform, pos, cs, rng, mat);
-                        else
-                            MakeEmbeddedBone(group.transform, pos, cs, rng, mat, d);
-                    }
-                }
-            }
-        }
-
-        static void MakeSkull(Transform parent, Vector3 localPos, float cs, RngXorShift rng, Material mat)
-        {
-            var skull = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            skull.name = "WallSkull";
-            skull.transform.SetParent(parent, false);
-            skull.transform.localPosition = localPos;
-            float s = rng.Range(0.16f, 0.24f);
-            skull.transform.localScale = new Vector3(s, s * 1.15f, s * 0.9f);
-            skull.transform.localRotation = Quaternion.Euler(rng.Range(-12f, 12f), rng.Range(0f, 360f), rng.Range(-8f, 8f));
-            if (mat) skull.GetComponent<MeshRenderer>().sharedMaterial = mat;
-            Object.DestroyImmediate(skull.GetComponent<Collider>());
-
-            // Two eye sockets (small dark spheres) for a skull read.
-            for (int e = -1; e <= 1; e += 2)
-            {
-                var eye = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                eye.name = "socket";
-                eye.transform.SetParent(skull.transform, false);
-                eye.transform.localPosition = new Vector3(0.22f * e, 0.1f, 0.42f);
-                eye.transform.localScale = Vector3.one * 0.3f;
-                Object.DestroyImmediate(eye.GetComponent<Collider>());
-                var mr = eye.GetComponent<MeshRenderer>();
-                var m = new Material(Shader.Find("Universal Render Pipeline/Lit"));
-                m.SetColor("_BaseColor", new Color(0.02f, 0.02f, 0.02f));
-                mr.sharedMaterial = m;
-            }
-        }
-
-        static void MakeEmbeddedBone(Transform parent, Vector3 localPos, float cs, RngXorShift rng, Material mat, (int dx, int dy) d)
-        {
-            // Crossed femurs (the classic ossuary "X"), laid flat against the wall.
-            var pair = new GameObject("WallBone");
-            pair.transform.SetParent(parent, false);
-            pair.transform.localPosition = localPos;
-            // Orient the pair so its flat side hugs the wall.
-            float faceRot = d.dy != 0 ? 90f : 0f;
-            pair.transform.localRotation = Quaternion.Euler(0f, faceRot, 0f);
-
-            for (int s = -1; s <= 1; s += 2)
-            {
-                var bone = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-                bone.name = "femur";
-                bone.transform.SetParent(pair.transform, false);
-                float len = rng.Range(0.5f, 0.75f);
-                // Thin, flattened against the wall (small Z), crossed at ~30 deg.
-                bone.transform.localScale = new Vector3(0.06f, len, 0.05f);
-                bone.transform.localRotation = Quaternion.Euler(90f, 0f, 30f * s + rng.Range(-6f, 6f));
-                if (mat) bone.GetComponent<MeshRenderer>().sharedMaterial = mat;
-                Object.DestroyImmediate(bone.GetComponent<Collider>());
-
-                // Knuckle knobs at each end for a bone silhouette.
-                for (int e = -1; e <= 1; e += 2)
-                {
-                    var knob = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                    knob.name = "knob";
-                    knob.transform.SetParent(bone.transform, false);
-                    knob.transform.localPosition = new Vector3(0f, e * 0.5f, 0f);
-                    knob.transform.localScale = new Vector3(1.7f, 0.5f, 1.7f);
-                    if (mat) knob.GetComponent<MeshRenderer>().sharedMaterial = mat;
-                    Object.DestroyImmediate(knob.GetComponent<Collider>());
-                }
-            }
         }
 
         static void SpawnOil(Transform parent, Vector2Int cell, float cs, RngXorShift rng, Material mat)

@@ -1,0 +1,163 @@
+#if UNITY_EDITOR
+using System.Collections;
+using System.IO;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+namespace CatacombsDescent.EditorTools
+{
+    /// <summary>
+    /// Plays the real scene headless and saves screenshots to Logs/shots so the
+    /// look of the game can be reviewed without opening the editor:
+    /// one view per level (from its entrance, facing the longest open line of
+    /// sight) plus close-ups of a Colgado and the flooded gallery.
+    ///   tools\unity.ps1 shots
+    /// </summary>
+    public static class ScreenshotTour
+    {
+        const int W = 960, H = 540;
+        static IEnumerator _driver;
+
+        public static void Run()
+        {
+            EditorSceneManager.OpenScene("Assets/_Game/Scenes/Catacombs.unity", OpenSceneMode.Single);
+            Directory.CreateDirectory("Logs/shots");
+            foreach (var f in Directory.GetFiles("Logs/shots", "*.png")) File.Delete(f);
+            _driver = Tour();
+            EditorApplication.update += Pump;
+            EditorApplication.EnterPlaymode();
+        }
+
+        static void Pump()
+        {
+            try
+            {
+                if (_driver != null && !_driver.MoveNext()) { _driver = null; Exit(0); }
+            }
+            catch (System.Exception e) { Debug.LogError("[Shots] " + e); _driver = null; Exit(1); }
+        }
+
+        static void Exit(int code)
+        {
+            EditorApplication.update -= Pump;
+            EditorApplication.delayCall += () => EditorApplication.Exit(code);
+        }
+
+        static IEnumerator Wait(float seconds)
+        {
+            float until = Time.realtimeSinceStartup + seconds;
+            while (Time.realtimeSinceStartup < until) yield return null;
+        }
+
+        static IEnumerator Tour()
+        {
+            while (!Application.isPlaying) yield return null;
+            yield return Wait(2f);
+            GameManager.Instance?.StartGame();
+            yield return Wait(0.5f);
+
+            var builder = Object.FindAnyObjectByType<CatacombsBuilder>();
+            var player = GameObject.FindWithTag("Player").transform;
+            var cam = player.GetComponentInChildren<Camera>();
+            float cs = builder.cellSize;
+
+            for (int i = 0; i < builder.Levels.Count; i++)
+            {
+                var lv = builder.Levels[i];
+                DescentHatch.Teleport(player, lv.EntranceWorld + new Vector3(cs * 0.5f, 0.1f, cs * 0.5f));
+                FaceOpenest(player, cam);
+                yield return Wait(1.2f);
+                Capture(cam, $"level{i}_{lv.Zone}");
+                if (i == 0)
+                {
+                    cam.transform.localRotation = Quaternion.Euler(-80f, 0f, 0f);
+                    yield return null;
+                    Capture(cam, "level0_up");
+                }
+            }
+
+            // A Colgado seen from a few metres, in the dark with the lamp on it.
+            var hanged = Object.FindObjectsByType<HangedOne>(FindObjectsSortMode.None);
+            if (hanged.Length > 0)
+            {
+                var h = hanged[0].transform;
+                // Stand in the clearest direction from it, up to 3 m away.
+                Vector3 eye = h.position + Vector3.up * 1.6f, bestDir = Vector3.forward;
+                float bestDist = 0f;
+                for (int a = 0; a < 360; a += 30)
+                {
+                    var d = Quaternion.Euler(0f, a, 0f) * Vector3.forward;
+                    float dist = Physics.Raycast(eye, d, out var hit, 4f) ? hit.distance : 4f;
+                    if (dist > bestDist) { bestDist = dist; bestDir = d; }
+                }
+                DescentHatch.Teleport(player, h.position + bestDir * Mathf.Min(3f, bestDist - 0.5f) + Vector3.up * 0.1f);
+                LookAt(player, cam, h.position + Vector3.up * 1.4f);
+                yield return Wait(1.2f);
+                Capture(cam, "colgado");
+            }
+
+            // Flooded gallery: stand in water if any cell is flooded.
+            foreach (var lv in builder.Levels)
+            {
+                if (lv.Zone != Generation.ZoneKind.FloodedGallery) continue;
+                var map = lv.Result.Map;
+                for (int y = 0; y < map.Height; y++)
+                for (int x = 0; x < map.Width; x++)
+                {
+                    if (map[x, y] != Generation.Cell.Water) continue;
+                    DescentHatch.Teleport(player, new Vector3((x + 0.5f) * cs, lv.TopY - builder.floodDepth + 0.1f, (y + 0.5f) * cs));
+                    FaceOpenest(player, cam);
+                    yield return Wait(1.2f);
+                    Capture(cam, "water");
+                    goto doneWater;
+                }
+            }
+            doneWater:
+            Debug.Log("[Shots] done -> Logs/shots");
+        }
+
+        /// <summary>Yaw toward the longest clear ray so the shot looks down a tunnel, not at a wall.</summary>
+        static void FaceOpenest(Transform player, Camera cam)
+        {
+            float best = -1f, bestYaw = 0f;
+            for (int a = 0; a < 360; a += 15)
+            {
+                var d = Quaternion.Euler(0f, a, 0f) * Vector3.forward;
+                float dist = Physics.Raycast(cam.transform.position, d, out var hit, 60f) ? hit.distance : 60f;
+                if (dist > best) { best = dist; bestYaw = a; }
+            }
+            player.rotation = Quaternion.Euler(0f, bestYaw, 0f);
+            cam.transform.localRotation = Quaternion.Euler(8f, 0f, 0f);
+        }
+
+        static void LookAt(Transform player, Camera cam, Vector3 target)
+        {
+            var d = target - cam.transform.position;
+            var flat = new Vector3(d.x, 0f, d.z);
+            player.rotation = Quaternion.LookRotation(flat.sqrMagnitude > 0.001f ? flat : Vector3.forward);
+            float pitch = -Mathf.Atan2(d.y, flat.magnitude) * Mathf.Rad2Deg;
+            cam.transform.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+        }
+
+        static void Capture(Camera cam, string name)
+        {
+            var rt = RenderTexture.GetTemporary(W, H, 24);
+            var prev = cam.targetTexture;
+            cam.targetTexture = rt;
+            cam.Render();
+            cam.targetTexture = prev;
+            var active = RenderTexture.active;
+            RenderTexture.active = rt;
+            var tex = new Texture2D(W, H, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, W, H), 0, 0);
+            tex.Apply();
+            RenderTexture.active = active;
+            RenderTexture.ReleaseTemporary(rt);
+            File.WriteAllBytes($"Logs/shots/{name}.png", tex.EncodeToPNG());
+            Object.DestroyImmediate(tex);
+            Debug.Log("[Shots] " + name);
+        }
+    }
+}
+#endif

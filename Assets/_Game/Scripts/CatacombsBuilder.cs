@@ -44,6 +44,12 @@ namespace CatacombsDescent
         public Material rockMaterial;
         public Material boneMaterial;
         public Material candleMaterial;
+        public Material clothMaterial;   // burlap: Los Colgados
+        public Material waterMaterial;   // black still water surface
+        public Material ossuaryMaterial; // stacked bones and skulls (Paris ossuary walls)
+
+        [Tooltip("Height of the water surface above a flooded cell's sunken floor.")]
+        public float waterLevel = 0.65f;
 
         [Header("Detail")]
         public bool scatterProps = true;
@@ -224,7 +230,7 @@ namespace CatacombsDescent
             // The shaft runs from the previous level's exit (top) down to this
             // level's entrance (bottom). Cap it near the top with a thick slab.
             float topY = (index > 0) ? Levels[index - 1].ExitWorld.y : lref.TopY;
-            Vector3 pos = new Vector3(lref.EntranceWorld.x, topY - cellSize * 0.5f, lref.EntranceWorld.z);
+            Vector3 pos = new Vector3(lref.EntranceWorld.x + cellSize * 0.5f, topY - cellSize * 0.5f, lref.EntranceWorld.z + cellSize * 0.5f);
 
             var plug = GameObject.CreatePrimitive(PrimitiveType.Cube);
             plug.name = "ShaftSeal";
@@ -410,6 +416,7 @@ namespace CatacombsDescent
             var floor = new MeshData();
             var ceil = new MeshData();
             var walls = new MeshData();
+            var water = new MeshData();
 
             // Per-corner surface relief, keyed by grid corner so adjacent cells
             // share the same corner height (watertight between quads — the seams
@@ -436,6 +443,16 @@ namespace CatacombsDescent
                     new Vector3(fx + cellSize, baseFloor + FloorH(x + 1, y + 1), fz + cellSize),
                     new Vector3(fx, baseFloor + FloorH(x, y + 1), fz + cellSize),
                     cellSize);
+
+                // Flooded cell: a flat sheet of black water over the sunken floor.
+                if (c == Cell.Water)
+                {
+                    float wy = baseFloor + waterLevel;
+                    water.AddQuadV(
+                        new Vector3(fx, wy, fz), new Vector3(fx + cellSize, wy, fz),
+                        new Vector3(fx + cellSize, wy, fz + cellSize), new Vector3(fx, wy, fz + cellSize),
+                        cellSize);
+                }
 
                 // Ceiling quad (facing down) — flat for crawl, uneven otherwise.
                 float ch00 = crawl ? crawlHeight : CeilH(x, y);
@@ -469,9 +486,13 @@ namespace CatacombsDescent
             }
 
             bool infernal = level.Zone == ZoneKind.InfernalLevels || level.Zone == ZoneKind.TheBottom;
+            // The ossuary proper lines the upper tunnels and the bone passage.
+            bool ossuary = ossuaryMaterial != null &&
+                           (level.Zone == ZoneKind.UpperCatacombs || level.Zone == ZoneKind.NarrowPassage);
             CreatePiece(parent, "Floor", floor, floorMaterial, addCollider: true);
-            CreatePiece(parent, "Walls", walls, infernal ? rockMaterial : wallMaterial, addCollider: true);
-            CreatePiece(parent, "Ceiling", ceil, rockMaterial, addCollider: false);
+            CreatePiece(parent, "Walls", walls, infernal ? rockMaterial : ossuary ? ossuaryMaterial : wallMaterial, addCollider: true);
+            CreatePiece(parent, "Ceiling", ceil, rockMaterial, addCollider: true); // crawl roofs must stop a standing player
+            CreatePiece(parent, "Water", water, waterMaterial != null ? waterMaterial : floorMaterial, addCollider: false);
         }
 
         // Hashed value noise in [-1,1] at an integer grid corner. Shared corners
@@ -509,9 +530,11 @@ namespace CatacombsDescent
             go.transform.SetParent(root, false);
             var data = new MeshData();
 
-            float x = bottomEntrance.x, z = bottomEntrance.z;
-            float top = topExit.y, bottom = bottomEntrance.y;
             float r = cellSize * 0.5f;
+            // Centre on the entrance CELL (EntranceWorld is its corner), so the
+            // player landing at the cell centre is inside the shaft, not in a wall.
+            float x = bottomEntrance.x + r, z = bottomEntrance.z + r;
+            float top = topExit.y, bottom = bottomEntrance.y;
 
             // Four inward-facing walls of the shaft.
             data.AddWallVertical(new Vector3(x - r, bottom, z - r), new Vector3(x + r, bottom, z - r), top - bottom);
@@ -605,9 +628,17 @@ namespace CatacombsDescent
                 // Front face
                 Triangles.Add(i); Triangles.Add(i + 2); Triangles.Add(i + 1);
                 Triangles.Add(i); Triangles.Add(i + 3); Triangles.Add(i + 2);
-                // Back face (reverse winding) — shares the same verts.
-                Triangles.Add(i); Triangles.Add(i + 1); Triangles.Add(i + 2);
-                Triangles.Add(i); Triangles.Add(i + 2); Triangles.Add(i + 3);
+                // Back face: its own vertices with the flipped normal, or the side
+                // facing the player would be lit from behind and render black.
+                int j = Vertices.Count;
+                Vertices.Add(p0); Vertices.Add(p1); Vertices.Add(t1); Vertices.Add(t0);
+                for (int n = 0; n < 4; n++) Normals.Add(-normal);
+                Uvs.Add(new Vector2(0, 0));
+                Uvs.Add(new Vector2(len, 0));
+                Uvs.Add(new Vector2(len, height));
+                Uvs.Add(new Vector2(0, height));
+                Triangles.Add(j); Triangles.Add(j + 1); Triangles.Add(j + 2);
+                Triangles.Add(j); Triangles.Add(j + 2); Triangles.Add(j + 3);
             }
 
             public void AddWallVertical(Vector3 p0, Vector3 p1, float height) => AddWall(p0, p1, height);

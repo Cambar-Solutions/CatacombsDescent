@@ -12,7 +12,16 @@ namespace CatacombsDescent
     [DefaultExecutionOrder(1000)]
     public sealed class DarknessEnforcer : MonoBehaviour
     {
-        void Start()  => Apply();
+        void Start()
+        {
+            Apply();
+            // Underground: past the stone there is only black, never a sky colour.
+            foreach (var cam in Camera.allCameras)
+            {
+                cam.clearFlags = CameraClearFlags.SolidColor;
+                cam.backgroundColor = Color.black;
+            }
+        }
         void Update() => Apply();
 
         static void Apply()

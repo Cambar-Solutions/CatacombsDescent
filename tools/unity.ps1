@@ -6,7 +6,7 @@
 #   .\tools\unity.ps1 check                   -> compila los scripts con Roslyn SIN abrir Unity
 #                                                (no necesita licencia; segundos en vez de minutos)
 param(
-    [Parameter(Mandatory=$true)][ValidateSet('compile','scene','smoke','method','check')][string]$Task,
+    [Parameter(Mandatory=$true)][ValidateSet('compile','scene','smoke','method','check','shots')][string]$Task,
     [string]$Method
 )
 
@@ -52,6 +52,7 @@ switch ($Task) {
     'compile' { $args += @('-quit') }
     'scene'   { $args += @('-quit', '-executeMethod', 'CatacombsDescent.EditorTools.CatacombsSceneGenerator.GenerateFromCLI') }
     'smoke'   { $args = $args | Where-Object { $_ -ne '-nographics' }; $args += @('-executeMethod', 'CatacombsDescent.EditorTools.MvpSmokeTest.Run') }
+    'shots'   { $args = $args | Where-Object { $_ -ne '-nographics' }; $args += @('-executeMethod', 'CatacombsDescent.EditorTools.ScreenshotTour.Run') }
     'method'  { if (-not $Method) { Write-Error 'Falta -Method'; exit 2 }; $args += @('-quit', '-executeMethod', $Method) }
 }
 
@@ -59,7 +60,7 @@ $p = Start-Process -FilePath $unity -ArgumentList $args -Wait -PassThru -NoNewWi
 Write-Host "Unity exit code: $($p.ExitCode)"
 
 # Solo lo relevante, para gastar pocos tokens.
-$pat = 'error CS\d+|\bException\b|\[Smoke|\[MVP|FAIL|PASS|Compilation failed|\[GameManager\]'
+$pat = 'error CS\d+|\bException\b|\[Smoke|\[MVP|\[Shots|FAIL|PASS|Compilation failed|\[GameManager\]'
 $hits = Select-String -Path $log -Pattern $pat -CaseSensitive | ForEach-Object { $_.Line.Trim() } | Select-Object -Unique -First 40
 if ($hits) { $hits } else { Write-Host '(sin errores ni resultados relevantes en el log)' }
 Write-Host "Log completo: $log"

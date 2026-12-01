@@ -1,0 +1,8 @@
+{
+  "note": "CC0 texture sets. tools\\fetch-assets.ps1 downloads them to Assets/_Game/Textures/<name>/ with the suffixes CatacombsSceneGenerator.BuildMaterial expects.",
+  "textures": [
+    { "name": "castle_brick_01", "source": "polyhaven", "use": "damp sewer brick walls" },
+    { "name": "hessian_230",     "source": "polyhaven", "use": "hood and clothes of Los Colgados, rope" },
+    { "name": "clay_plaster",    "source": "polyhaven", "use": "porous surface for bones and skulls (tinted)" }
+  ]
+}

@@ -52,6 +52,8 @@ namespace CatacombsDescent
                 player.AddComponent<CameraFeel>();
             if (player != null && player.GetComponent<GameAudio>() == null)
                 player.AddComponent<GameAudio>();
+            if (player != null && player.GetComponent<LampDust>() == null)
+                player.AddComponent<LampDust>();
             if (FindAnyObjectByType<SanityEffects>() == null)
                 gameObject.AddComponent<SanityEffects>();
 
@@ -169,7 +171,7 @@ namespace CatacombsDescent
             {
                 var c = route[Mathf.RoundToInt(route.Count * Mathf.Lerp(0.35f, 0.7f, onRoute == 1 ? 0.5f : i / (float)(onRoute - 1)))];
                 if (level.Protected.Contains(c) || map[c.x, c.y] == Cell.Crawl) continue;
-                HangedOne.Create(level.Go.transform, Local(c), level.Ceil, builder.boneMaterial, builder.wallMaterial);
+                HangedOne.Create(level.Go.transform, Local(c), level.Ceil, builder.clothMaterial, builder.clothMaterial);
                 used.Add(c);
             }
 
@@ -197,7 +199,7 @@ namespace CatacombsDescent
             }
             if (bestScore == int.MaxValue) return;
 
-            HangedOne.Create(level.Go.transform, Local(mouth), level.Ceil, builder.boneMaterial, builder.wallMaterial);
+            HangedOne.Create(level.Go.transform, Local(mouth), level.Ceil, builder.clothMaterial, builder.clothMaterial);
             float floorY = map[best.x, best.y] == Cell.Water ? -builder.floodDepth : 0f;
             Relic.Create(level.Go.transform, Local(best) + Vector3.up * floorY, NoteLibrary.RelicFor(level.Zone), builder.candleMaterial);
             level.Protected.Add(best);

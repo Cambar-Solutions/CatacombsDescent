@@ -107,8 +107,9 @@ namespace CatacombsDescent
             {
                 _posture = Posture.Standing;
             }
-            else if (Input.GetKey(crawlKey))
+            else if (Input.GetKey(crawlKey) || LowCeiling())
             {
+                // GDD §5: crawling is automatic under a low roof, or on Ctrl.
                 _posture = Posture.Crawling;
             }
             else if (Input.GetKey(crouchKey))
@@ -122,6 +123,17 @@ namespace CatacombsDescent
 
             ApplyPosture();
             ApplyMovementLimits();
+        }
+
+        /// <summary>Stone overhead (or just ahead) lower than a standing player.</summary>
+        bool LowCeiling()
+        {
+            float reach = _standHeight - 0.25f;
+            Vector3 feet = transform.position + Vector3.up * 0.25f;
+            if (Physics.Raycast(feet, Vector3.up, reach, ~0, QueryTriggerInteraction.Ignore)) return true;
+            // Look half a metre ahead so the player drops before hitting the lip.
+            Vector3 ahead = feet + transform.forward * (_cc.radius + 0.3f);
+            return Physics.Raycast(ahead, Vector3.up, reach, ~0, QueryTriggerInteraction.Ignore);
         }
 
         void ApplyPosture()

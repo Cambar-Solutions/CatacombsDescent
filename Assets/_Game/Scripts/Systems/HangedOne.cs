@@ -152,16 +152,23 @@ namespace CatacombsDescent
 
             float ropeLen = Mathf.Max(0.2f, ceil - 1.95f);
             Prim(PrimitiveType.Cylinder, body.transform, new Vector3(0f, -ropeLen * 0.5f, 0f),
-                 new Vector3(0.04f, ropeLen * 0.5f, 0.04f), ropeMat);
-            // Torso, head and limp arms, hanging with feet ~0.4 m off the floor.
-            Prim(PrimitiveType.Capsule, body.transform, new Vector3(0f, -ropeLen - 0.75f, 0f),
-                 new Vector3(0.42f, 0.55f, 0.3f), bodyMat);
-            Prim(PrimitiveType.Sphere, body.transform, new Vector3(0f, -ropeLen - 0.12f, 0.03f),
-                 new Vector3(0.24f, 0.27f, 0.24f), bodyMat);
-            Prim(PrimitiveType.Capsule, body.transform, new Vector3(-0.27f, -ropeLen - 0.8f, 0.05f),
-                 new Vector3(0.1f, 0.38f, 0.1f), bodyMat);
-            Prim(PrimitiveType.Capsule, body.transform, new Vector3(0.27f, -ropeLen - 0.8f, 0.05f),
-                 new Vector3(0.1f, 0.38f, 0.1f), bodyMat);
+                 new Vector3(0.035f, ropeLen * 0.5f, 0.035f), ropeMat);
+            float neck = -ropeLen - 0.12f;
+            // Burlap hood over the head, lolling to one side (broken neck).
+            var head = Prim(PrimitiveType.Sphere, body.transform, new Vector3(0.06f, neck - 0.02f, 0.04f),
+                            new Vector3(0.27f, 0.32f, 0.27f), bodyMat);
+            head.localRotation = Quaternion.Euler(0f, 0f, 28f);
+            // Noose knot.
+            Prim(PrimitiveType.Sphere, body.transform, new Vector3(-0.04f, neck + 0.13f, 0f), Vector3.one * 0.09f, ropeMat);
+            // Narrow, slumped torso in a long smock.
+            var torso = Prim(PrimitiveType.Capsule, body.transform, new Vector3(0f, neck - 0.6f, 0f),
+                             new Vector3(0.36f, 0.48f, 0.24f), bodyMat);
+            torso.localRotation = Quaternion.Euler(4f, 0f, -3f);
+            // Long limp arms and dangling legs, feet pointing down.
+            Limb(body.transform, new Vector3(-0.24f, neck - 0.55f, 0.02f), 0.46f, 6f, bodyMat);
+            Limb(body.transform, new Vector3(0.24f, neck - 0.6f, 0.02f), 0.46f, -4f, bodyMat);
+            Limb(body.transform, new Vector3(-0.09f, neck - 1.25f, 0f), 0.42f, 2f, bodyMat);
+            Limb(body.transform, new Vector3(0.1f, neck - 1.22f, 0.03f), 0.42f, -6f, bodyMat);
 
             var glowGo = new GameObject("ColdGlow");
             glowGo.transform.SetParent(body.transform, false);
@@ -176,7 +183,7 @@ namespace CatacombsDescent
             return root.AddComponent<HangedOne>();
         }
 
-        static void Prim(PrimitiveType type, Transform parent, Vector3 pos, Vector3 scale, Material mat)
+        static Transform Prim(PrimitiveType type, Transform parent, Vector3 pos, Vector3 scale, Material mat)
         {
             var go = GameObject.CreatePrimitive(type);
             go.transform.SetParent(parent, false);
@@ -184,6 +191,11 @@ namespace CatacombsDescent
             go.transform.localScale = scale;
             Object.Destroy(go.GetComponent<Collider>()); // never blocks the tunnel
             if (mat != null) go.GetComponent<MeshRenderer>().sharedMaterial = mat;
+            return go.transform;
         }
+
+        static void Limb(Transform parent, Vector3 pos, float length, float tilt, Material mat)
+            => Prim(PrimitiveType.Capsule, parent, pos, new Vector3(0.09f, length * 0.5f, 0.09f), mat)
+               .localRotation = Quaternion.Euler(0f, 0f, tilt);
     }
 }

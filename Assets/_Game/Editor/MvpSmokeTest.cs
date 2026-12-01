@@ -176,7 +176,7 @@ namespace CatacombsDescent.EditorTools
                     while (Time.realtimeSinceStartup < until) yield return null;
                     float y = player.transform.position.y;
                     float top1 = builder.Levels[1].TopY;
-                    Check(Mathf.Abs(y - top1) < 3f, $"hatch drops player into level 1 (y={y:F1}, level1 top={top1:F1})");
+                    Check(Mathf.Abs(y - top1) < 0.6f, $"hatch drops player onto level 1 floor (y={y:F2}, level1 top={top1:F2})");
                     Check(builder.Levels[1].Sealed, "shaft into level 1 sealed after descending");
                     Check(HudMessage.Fade < 0.01f, "screen fades back in after descent");
 

@@ -46,11 +46,19 @@ namespace CatacombsDescent.EditorTools
 
         static void Generate()
         {
-            var floorMat = BuildMaterial("PavingStones131", "Mat_Floor");
-            var wallMat = BuildMaterial("Bricks075A", "Mat_Wall");
-            var rockMat = BuildMaterial("Rock030", "Mat_Rock");
-            var boneMat = BuildColorMaterial("Mat_Bone", new Color(0.82f, 0.78f, 0.66f), 0.35f);
+            var floorMat = BuildMaterial("PavingStones131", "Mat_Floor", null, 0.25f);
+            // Damp sewer brick: a wet sheen catches the lamp.
+            var wallMat = BuildMaterial("castle_brick_01", "Mat_Wall", new Color(0.8f, 0.75f, 0.68f), 0.4f);
+            var rockMat = BuildMaterial("Rock030", "Mat_Rock", null, 0.2f);
+            // Porous, yellowed bone (tinted plaster texture), and coarse burlap for the dead.
+            var boneMat = BuildMaterial("clay_plaster", "Mat_Bone", new Color(0.78f, 0.7f, 0.55f), 0.2f);
+            var clothMat = BuildMaterial("hessian_230", "Mat_Cloth", new Color(0.32f, 0.27f, 0.22f), 0.05f);
             var candleMat = BuildColorMaterial("Mat_Candle", new Color(0.93f, 0.88f, 0.72f), 0.2f);
+            // Black, still water: almost no albedo, mirror-smooth so the lamp glints on it.
+            var waterMat = BuildColorMaterial("Mat_Water", new Color(0.01f, 0.015f, 0.02f), 0.96f);
+            if (!OssuaryTexture.Exists) OssuaryTexture.Bake();
+            var ossuaryMat = BuildMaterial("Ossuary", "Mat_Ossuary", null, 0.3f);
+            BuildRuntimeMaterials();
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
@@ -62,6 +70,9 @@ namespace CatacombsDescent.EditorTools
             builder.rockMaterial = rockMat;
             builder.boneMaterial = boneMat;
             builder.candleMaterial = candleMat;
+            builder.clothMaterial = clothMat;
+            builder.waterMaterial = waterMat;
+            builder.ossuaryMaterial = ossuaryMat;
             builder.Build();
 
             // Ambient / lighting — near-total darkness per GDD. Only the torch
@@ -105,6 +116,9 @@ namespace CatacombsDescent.EditorTools
             cam.tag = "MainCamera";
             cam.nearClipPlane = 0.05f;
             cam.farClipPlane = 300f;
+            // Underground: nothing should ever show but black past the stone.
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = Color.black;
             camGo.AddComponent<AudioListener>();
 
             // A warm torch light attached to the camera.
@@ -190,8 +204,8 @@ namespace CatacombsDescent.EditorTools
             return mat;
         }
 
-        // ---- URP material from an ambientCG PBR set ----
-        static Material BuildMaterial(string setFolder, string matName)
+        // ---- URP material from an ambientCG / Poly Haven PBR set ----
+        static Material BuildMaterial(string setFolder, string matName, Color? tint = null, float smoothness = 0.15f)
         {
             if (!Directory.Exists(MatRoot)) Directory.CreateDirectory(MatRoot);
 
@@ -202,16 +216,16 @@ namespace CatacombsDescent.EditorTools
             string folder = $"{TexRoot}/{setFolder}";
             var color = LoadTex(folder, "_Color", isNormal: false, srgb: true);
             var normal = LoadTex(folder, "_NormalGL", isNormal: true, srgb: false);
-            var rough = LoadTex(folder, "_Roughness", isNormal: false, srgb: false);
             var ao = LoadTex(folder, "_AmbientOcclusion", isNormal: false, srgb: false);
 
             if (color) mat.SetTexture("_BaseMap", color);
             if (normal) { mat.SetTexture("_BumpMap", normal); mat.EnableKeyword("_NORMALMAP"); }
             if (ao) { mat.SetTexture("_OcclusionMap", ao); mat.EnableKeyword("_OCCLUSIONMAP"); }
+            if (tint.HasValue) mat.SetColor("_BaseColor", tint.Value);
 
-            // URP Lit uses smoothness (invert roughness). Without a metallic/smooth
-            // packed map we just push smoothness down so wet stone isn't glossy.
-            mat.SetFloat("_Smoothness", 0.15f);
+            // URP Lit uses smoothness (inverse roughness); one value per surface
+            // is enough here (wet brick shines, burlap doesn't).
+            mat.SetFloat("_Smoothness", smoothness);
             mat.SetFloat("_WorkflowMode", 1f); // metallic
 
             string path = $"{MatRoot}/{matName}.mat";
@@ -219,10 +233,45 @@ namespace CatacombsDescent.EditorTools
             return mat;
         }
 
+        /// <summary>
+        /// Materials built at runtime by code (dust, flames) live in Resources so
+        /// the build includes their shaders; Shader.Find alone would be stripped.
+        /// </summary>
+        static void BuildRuntimeMaterials()
+        {
+            const string dir = "Assets/_Game/Resources";
+            if (!AssetDatabase.IsValidFolder(dir)) AssetDatabase.CreateFolder("Assets/_Game", "Resources");
+
+            var particles = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+            var dust = new Material(particles) { name = "Mat_Dust" };
+            dust.SetFloat("_Surface", 1f); // transparent
+            dust.SetFloat("_Blend", 2f);   // additive
+            dust.SetColor("_BaseColor", new Color(1f, 0.92f, 0.8f, 0.35f));
+            dust.SetOverrideTag("RenderType", "Transparent");
+            dust.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            dust.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.One);
+            dust.SetInt("_ZWrite", 0);
+            dust.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            dust.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            Replace($"{dir}/Mat_Dust.mat", dust);
+
+            var unlit = Shader.Find("Universal Render Pipeline/Unlit");
+            var flame = new Material(unlit) { name = "Mat_Flame" };
+            flame.SetColor("_BaseColor", new Color(1f, 0.62f, 0.22f));
+            Replace($"{dir}/Mat_Flame.mat", flame);
+        }
+
+        static void Replace(string path, Material mat)
+        {
+            if (AssetDatabase.LoadAssetAtPath<Material>(path) != null) AssetDatabase.DeleteAsset(path);
+            AssetDatabase.CreateAsset(mat, path);
+        }
+
         static Texture2D LoadTex(string folder, string suffix, bool isNormal, bool srgb)
         {
-            foreach (var f in Directory.GetFiles(folder, "*.jpg"))
+            foreach (var f in Directory.GetFiles(folder))
             {
+                if (!f.EndsWith(".jpg") && !f.EndsWith(".png")) continue;
                 if (!f.Replace('\\', '/').Contains(suffix)) continue;
                 string assetPath = f.Replace('\\', '/');
                 var importer = AssetImporter.GetAtPath(assetPath) as TextureImporter;

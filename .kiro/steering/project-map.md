@@ -1,0 +1,41 @@
+# Mapa del proyecto (leer antes de explorar código)
+
+Todo en `Assets/_Game/`. Namespace `CatacombsDescent`. Sin assets externos salvo texturas/modelos en `Textures/` y `Resources/`.
+
+## Flujo en runtime
+1. Escena `Scenes/Catacombs.unity` (generada por `Editor/CatacombsSceneGenerator.cs`: materiales, Player, cámara+linterna, GameManager, Pursuer, niebla).
+2. `DescentDirector.Start` (orden 0) llama `CatacombsBuilder.Build()` → 6 `LevelRef` (malla, `PropScatterer`).
+3. `LevelDirector` (orden 50, se autoinstala en escena) coloca gameplay y añade componentes al Player.
+4. `GameManager` controla estados; `GameUI` dibuja menús (IMGUI).
+
+## Dónde va cada cosa
+| Quiero... | Archivo |
+|---|---|
+| Geometría de niveles, agua, pozos, derrumbes, `Protected`, `WouldCutOffExit` | `Scripts/CatacombsBuilder.cs` |
+| Planos por zona (`ZoneKind`, `Cell`) | `Scripts/Generation/LevelGenerator.cs`, `GridMap.cs` |
+| Decoración (huesos, velas con llama/parpadeo, escombro, columnas) | `Scripts/PropScatterer.cs`; `CandleFlicker`/`LampDust` en `Systems/Atmosphere.cs` |
+| Materiales / texturas / niebla / luz de linterna | `Editor/CatacombsSceneGenerator.cs` (regenerar escena: `tools\unity.ps1 scene`) |
+| Textura de osario (huesos y cráneos) | `Editor/OssuaryTexture.cs` (se hornea si faltan los PNG en `Textures/Ossuary`) |
+| Texturas CC0 descargadas | `tools/assets.json` + `tools/fetch-assets.ps1` (genera `CREDITS.md`) |
+| Objetos de gameplay por nivel (trampillas, puzzle, notas, Colgados, reliquias, jefe) | `Scripts/Interaction/LevelDirector.cs` (`Populate`, `PlaceHanged`) |
+| Textos narrativos (notas, reliquias) | `LevelDirector.cs` → `NoteLibrary` |
+| Interactuables (E) | heredar `Interaction/Interactable.cs`; prompt en `PlayerInteractor` |
+| Mensajes en pantalla / fundido / corrutinas persistentes | `Interaction/HudMessage.cs` |
+| Inventario/notas (Tab) | `Interaction/Journal.cs` |
+| Bajar de nivel + checkpoint | `Interaction/DescentHatch.cs` |
+| Puzzle Flamel | `Interaction/AlchemyPuzzle.cs` |
+| Enemigos: Perseguidor / Colgados / Reflejo | `Systems/Pursuer.cs`, `Systems/HangedOne.cs`, `Systems/ReflectionBoss.cs` |
+| Cordura (lógica / efectos URP) | `Systems/SanitySystem.cs` / `Systems/SanityEffects.cs` + `Resources/SanityVolumeProfile.asset` |
+| Linterna, aceite, `Snuff` | `Scripts/OilLamp.cs`, `OilPickup.cs`, `LampHud.cs` |
+| Movimiento, `frozen`, `pitchLimit`, `canSprint` | `Scripts/CreativePlayer.cs`; postura `Systems/CrouchHide.cs`; `Systems/Stamina.cs` |
+| Head-bob / `CameraFeel.Shake` | `Systems/CameraFeel.cs` |
+| Audio (`GameAudio.Sting/Rumble`, pasos, música) | `Systems/GameAudio.cs`; ambiente `Systems/HorrorAmbience.cs` |
+| Guardado / opciones / dificultad | `Systems/SaveSystem.cs`, `Systems/GameSettings.cs` |
+| Menús, splash, opciones | `Systems/GameUI.cs` |
+
+## Herramientas (`tools/unity.ps1`)
+- `check` compila con Roslyn en segundos (sin Unity). Usar siempre primero.
+- `smoke` prueba de juego headless (`Editor/MvpSmokeTest.cs`): añadir ahí cada mecánica nueva.
+- `shots` capturas del juego en `Logs/shots/*.png` (`Editor/ScreenshotTour.cs`) para revisar lo visual con read_file.
+- `scene` regenera la escena; `method -Method X.Y.Z` ejecuta cualquier método del editor.
+- Build Windows: `method -Method CatacombsDescent.EditorTools.GameBuilder.BuildWindows`.
