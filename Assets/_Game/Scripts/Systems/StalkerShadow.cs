@@ -58,10 +58,6 @@ namespace CatacombsDescent
             _spots.Clear();
             if (candidateSpots != null) _spots.AddRange(candidateSpots);
 
-            var shader = Shader.Find("Universal Render Pipeline/Unlit");
-            if (shader == null) shader = Shader.Find("Sprites/Default");
-            if (shader == null) shader = Shader.Find("Unlit/Transparent");
-
             var go = new GameObject("StalkerShadow");
             go.transform.SetParent(transform, false);
             _t = go.transform;
@@ -71,8 +67,7 @@ namespace CatacombsDescent
             _mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             _mr.receiveShadows = false;
 
-            _mat = new Material(shader);
-            SetTransparent(_mat);
+            _mat = RenderUtil.TransparentUnlit();
             var tex = BuildFigureTexture();
             _mat.mainTexture = tex;
             if (_mat.HasProperty("_BaseMap")) _mat.SetTexture("_BaseMap", tex);
@@ -290,18 +285,6 @@ namespace CatacombsDescent
             t.Apply();
             _figTex = t;
             return t;
-        }
-
-        static void SetTransparent(Material m)
-        {
-            if (m.HasProperty("_Surface")) m.SetFloat("_Surface", 1f);
-            if (m.HasProperty("_Blend")) m.SetFloat("_Blend", 0f);
-            m.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
-            m.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-            m.SetInt("_ZWrite", 0);
-            m.DisableKeyword("_ALPHATEST_ON");
-            m.EnableKeyword("_ALPHABLEND_ON");
-            m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
         }
     }
 }

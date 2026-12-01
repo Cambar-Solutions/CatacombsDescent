@@ -259,6 +259,12 @@ namespace CatacombsDescent.EditorTools
             var flame = new Material(unlit) { name = "Mat_Flame" };
             flame.SetColor("_BaseColor", new Color(1f, 0.62f, 0.22f));
             Replace($"{dir}/Mat_Flame.mat", flame);
+
+            // Template for every alpha-blended billboard built at runtime (ghost
+            // faces, shadows): referencing it keeps the transparent variant in builds.
+            var clear = new Material(unlit) { name = "Mat_UnlitTransparent" };
+            RenderUtil.MakeTransparent(clear);
+            Replace($"{dir}/Mat_UnlitTransparent.mat", clear);
         }
 
         static void Replace(string path, Material mat)

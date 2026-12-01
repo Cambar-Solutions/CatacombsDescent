@@ -10,13 +10,14 @@ namespace CatacombsDescent
     public sealed class LampDust : MonoBehaviour
     {
         public int maxParticles = 260;
-        [Range(0f, 1f)] public float maxAlpha = 0.35f;
+        [Range(0f, 1f)] public float maxAlpha = 0.16f;
 
         ParticleSystemRenderer _renderer;
         Light _lamp;
         float _lampMax = 1f;
         MaterialPropertyBlock _mpb;
         static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
+        static readonly int BaseMap = Shader.PropertyToID("_BaseMap");
 
         void Start()
         {
@@ -38,7 +39,7 @@ namespace CatacombsDescent
             main.loop = true;
             main.startLifetime = new ParticleSystem.MinMaxCurve(5f, 9f);
             main.startSpeed = 0f;
-            main.startSize = new ParticleSystem.MinMaxCurve(0.008f, 0.025f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.004f, 0.012f);
             main.maxParticles = maxParticles;
             main.simulationSpace = ParticleSystemSimulationSpace.World; // motes stay put as you walk
             main.startColor = Color.white;
@@ -75,6 +76,7 @@ namespace CatacombsDescent
             if (_renderer == null) return;
             float k = _lamp != null && _lamp.enabled ? Mathf.Clamp01(_lamp.intensity / _lampMax) : 0f;
             _renderer.GetPropertyBlock(_mpb);
+            _mpb.SetTexture(BaseMap, RenderUtil.SoftDot());
             _mpb.SetColor(BaseColor, new Color(1f, 0.9f, 0.75f, maxAlpha * k));
             _renderer.SetPropertyBlock(_mpb);
         }

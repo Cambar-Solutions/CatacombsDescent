@@ -177,6 +177,15 @@ namespace CatacombsDescent.EditorTools
                     float y = player.transform.position.y;
                     float top1 = builder.Levels[1].TopY;
                     Check(Mathf.Abs(y - top1) < 0.6f, $"hatch drops player onto level 1 floor (y={y:F2}, level1 top={top1:F2})");
+                    // Not boxed in: from chest height, some direction must be open past one cell.
+                    float open = 0f;
+                    for (int a = 0; a < 360; a += 45)
+                    {
+                        var dir = Quaternion.Euler(0f, a, 0f) * Vector3.forward;
+                        var from = player.transform.position + Vector3.up * 1f;
+                        open = Mathf.Max(open, Physics.Raycast(from, dir, out var hit, 10f, ~0, QueryTriggerInteraction.Ignore) ? hit.distance : 10f);
+                    }
+                    Check(open > builder.cellSize * 1.2f, $"player can walk away from the landing spot (longest clear ray {open:F1} m)");
                     Check(builder.Levels[1].Sealed, "shaft into level 1 sealed after descending");
                     Check(HudMessage.Fade < 0.01f, "screen fades back in after descent");
 

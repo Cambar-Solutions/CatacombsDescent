@@ -163,7 +163,7 @@ namespace CatacombsDescent
                 else
                 {
                     // Vertical shaft from the previous exit down to this entrance.
-                    lref.Shaft = BuildShaft(levelGo.transform.parent, prevExitWorld, entranceWorld);
+                    lref.Shaft = BuildShaft(levelGo.transform.parent, prevExitWorld, entranceWorld, levelCeil);
                 }
 
                 Levels.Add(lref);
@@ -524,17 +524,17 @@ namespace CatacombsDescent
         }
 
         // A simple vertical shaft (open box) linking two levels.
-        GameObject BuildShaft(Transform root, Vector3 topExit, Vector3 bottomEntrance)
+        GameObject BuildShaft(Transform root, Vector3 topExit, Vector3 bottomEntrance, float bottomCeil)
         {
             var go = new GameObject("Shaft");
             go.transform.SetParent(root, false);
             var data = new MeshData();
 
             float r = cellSize * 0.5f;
-            // Centre on the entrance CELL (EntranceWorld is its corner), so the
-            // player landing at the cell centre is inside the shaft, not in a wall.
             float x = bottomEntrance.x + r, z = bottomEntrance.z + r;
-            float top = topExit.y, bottom = bottomEntrance.y;
+            // The shaft lives in the rock BETWEEN levels: it starts above the lower
+            // level's ceiling, so its walls never box the player into the entrance cell.
+            float top = topExit.y, bottom = bottomEntrance.y + bottomCeil + ceilJitter + 0.1f;
 
             // Four inward-facing walls of the shaft.
             data.AddWallVertical(new Vector3(x - r, bottom, z - r), new Vector3(x + r, bottom, z - r), top - bottom);

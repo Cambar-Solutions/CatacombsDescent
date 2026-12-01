@@ -52,10 +52,6 @@ namespace CatacombsDescent
             _spots.AddRange(candidateSpots);
             if (_spots.Count == 0) return;
 
-            var shader = Shader.Find("Universal Render Pipeline/Unlit");
-            if (shader == null) shader = Shader.Find("Sprites/Default");
-            if (shader == null) shader = Shader.Find("Unlit/Transparent");
-
             var tex = BuildFaceTexture();
 
             count = Mathf.Min(count, _spots.Count);
@@ -70,8 +66,7 @@ namespace CatacombsDescent
                 mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 mr.receiveShadows = false;
 
-                var mat = new Material(shader);
-                SetTransparent(mat);
+                var mat = RenderUtil.TransparentUnlit();
                 if (tex) mat.mainTexture = tex;
                 if (mat.HasProperty("_BaseMap") && tex) mat.SetTexture("_BaseMap", tex);
                 mat.color = new Color(faceColor.r, faceColor.g, faceColor.b, 0f);
@@ -265,19 +260,6 @@ namespace CatacombsDescent
         {
             float d = Vector2.Distance(p, center) / radius;
             return Mathf.Clamp01(1f - d);
-        }
-
-        static void SetTransparent(Material m)
-        {
-            // URP/Unlit transparent setup (falls back gracefully on other shaders).
-            if (m.HasProperty("_Surface")) m.SetFloat("_Surface", 1f); // transparent
-            if (m.HasProperty("_Blend")) m.SetFloat("_Blend", 0f);     // alpha
-            m.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
-            m.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-            m.SetInt("_ZWrite", 0);
-            m.DisableKeyword("_ALPHATEST_ON");
-            m.EnableKeyword("_ALPHABLEND_ON");
-            m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
         }
     }
 }

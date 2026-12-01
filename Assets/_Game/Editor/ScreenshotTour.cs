@@ -98,6 +98,19 @@ namespace CatacombsDescent.EditorTools
                 Capture(cam, "colgado");
             }
 
+            // A ghost face seen from its most visible distance (should float, no black box).
+            var faceGo = GameObject.Find("GhostFace");
+            if (faceGo != null)
+            {
+                var ft = faceGo.transform;
+                var back = ft.forward; back.y = 0f;
+                if (back.sqrMagnitude < 0.01f) back = Vector3.forward;
+                DescentHatch.Teleport(player, new Vector3(ft.position.x, ft.position.y - 1.6f, ft.position.z) + back.normalized * 8f);
+                LookAt(player, cam, ft.position);
+                yield return Wait(1.5f);
+                Capture(cam, "ghostface");
+            }
+
             // El Ardiente and El Reflejo, posed 3 m in front of the camera on level 0.
             {
                 var lv0 = builder.Levels[0];
