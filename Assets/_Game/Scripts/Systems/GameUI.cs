@@ -220,6 +220,8 @@ namespace CatacombsDescent
                         y -= 60f;
                         if (WideButton(cx, ref y, "DIFICULTAD: " + GameSettings.Label(GameSettings.Current)))
                             GameSettings.Current = (Difficulty)(((int)GameSettings.Current + 1) % 3);
+                        if (WideButton(cx, ref y, GameSettings.RandomMap ? "MAPA: ALEATORIO (NUEVO EN CADA PARTIDA)" : $"MAPA: FIJO (SEMILLA {GameSettings.FixedSeed})"))
+                            GameSettings.RandomMap = !GameSettings.RandomMap;
                         y += 50f;
                     }
                     GUI.Label(new Rect(cx - 460f, y - 50f, 920f, 40f),
@@ -268,6 +270,7 @@ namespace CatacombsDescent
             {
                 level = level,
                 difficulty = (int)GameSettings.Current,
+                seed = GameSettings.NewRunSeed(),
                 zoneName = LevelNames.Get(builder.Levels[level].Zone)
             };
             SaveSystem.Save(SaveSystem.DemoSlot, data);
@@ -300,6 +303,9 @@ namespace CatacombsDescent
             float cx = Screen.width * 0.5f;
 
             GUI.Label(new Rect(cx - 460f, Screen.height * 0.26f, 920f, 120f), "PAUSA", _title);
+            var seedOf = FindAnyObjectByType<CatacombsBuilder>();
+            if (seedOf != null)
+                GUI.Label(new Rect(cx - 460f, Screen.height * 0.26f + 110f, 920f, 30f), "Semilla del mapa: " + seedOf.seed, _body);
 
             float y = Screen.height * 0.50f;
             if (_page == MenuPage.Options) { DrawOptions(); return; }
@@ -369,10 +375,13 @@ namespace CatacombsDescent
         {
             CheckpointSystem.Clear(slot);
             SaveSystem.ActiveSlot = slot;
+            int seed = GameSettings.NewRunSeed();
+            CatacombsBuilder.NextRunSeed = seed;
             SaveSystem.Save(slot, new SaveData
             {
                 level = 0,
                 difficulty = (int)GameSettings.Current,
+                seed = seed,
                 zoneName = LevelNames.Get(Generation.ZoneKind.UpperCatacombs)
             });
             SaveSystem.Pending = null;

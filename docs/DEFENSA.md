@@ -10,7 +10,7 @@ Cada sección explica un sistema en palabras sencillas, dónde está en el códi
 2. `DescentDirector.Start()` llama a `CatacombsBuilder.Build()`, que **genera los 6 niveles** (laberinto, mallas y decoración) apilados hacia abajo en el eje Y.
 3. `LevelDirector.Start()` hornea el **NavMesh**, crea las **misiones** de cada nivel (rejas, trampilla, objetos), coloca notas y Colgados, aplica la **dificultad** y coloca los **zombis**.
 
-**Pregunta probable:** ¿por qué la escena casi no tiene objetos? Porque todo se genera por código al iniciar: cada partida usa la misma semilla, pero el sistema permite cambiarla. Así el nivel no se diseña a mano.
+**Pregunta probable:** ¿por qué la escena casi no tiene objetos? Porque todo se genera por código al iniciar: cada partida nueva genera una semilla aleatoria (o la fija 1337 si se elige MAPA: FIJO) y se guarda con la partida. Así el nivel no se diseña a mano.
 
 ---
 
@@ -97,7 +97,7 @@ Estados: **Patrulla → Investiga → Persigue → Busca → Patrulla** (GDD §2
 ## 10. Arte, iluminación y audio
 
 - **URP** con oscuridad total (luz ambiente negra), linterna como luz *spot* con sombras, velas con luz puntual que parpadea, niebla exponencial.
-- Texturas PBR de Poly Haven y ambientCG; la pared de osario es una textura **generada por código** (`OssuaryTexture.cs`) con mapa de color, normales y oclusión.
+- Texturas PBR de Poly Haven y ambientCG; la pared de osario es la textura CC0 **Catacomb Wall 001** (cráneos y huesos con relieve parallax), y el agua usa **Slimy Water** con dos capas de ondas que se mueven (`WaterSurface.cs`); antes el osario se pintaba por código con mapa de color, normales y oclusión.
 - Zombis de la Unity Asset Store (rig humanoide); la pose del ahorcado se escribe directo en los músculos del avatar con `HumanPoseHandler` (`HangedPose.cs`).
 - Audio 3D con `AudioSource` (`spatialBlend = 1`): pasos, gemidos, goteo, lamentos lejanos, teléfonos. Créditos en `CREDITS.md`.
 

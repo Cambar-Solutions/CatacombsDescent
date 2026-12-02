@@ -204,7 +204,7 @@ def scaffold():
             chunk = "  ".join(files[k:k + 3])
             lines.append(f'<span class="tr">{sub}<span class="fi">{html.escape(chunk)}</span></span>')
     for extra, note in [("Scenes/", "Catacombs.unity: la única escena"), ("Resources/", "materiales, prefabs de props, audio por grupo"),
-                        ("Models/", "FBX CC0 de Poly Haven"), ("Textures/", "texturas PBR CC0 y osario generado")]:
+                        ("Models/", "FBX CC0 de Poly Haven"), ("Textures/", "texturas PBR: osario real, agua estancada, ladrillo, roca")]:
         lines.append(f'<span class="tr">├── <b class="dir">{extra}</b><i>{note}</i></span>')
     return '<pre class="tree">' + "".join(lines) + "</pre>"
 
@@ -258,6 +258,10 @@ MODULES = [
             S("Nichos para esconderse", "¿De dónde salen los nichos?",
               "Algunos callejones sin salida se vuelven celdas de gateo (techo de 1.1 m). Siempre se dejan 8 callejones libres para las misiones.",
               P("MazeCarver.cs", r"// --- 6\. Niches", r"r\.Niches\.Add\(c\);", incl=True, after=1), img="niche.jpg"),
+            S("Semilla del mapa", "¿El mapa es siempre el mismo?",
+              "No: cada partida nueva elige una semilla aleatoria y todo el laberinto sale de ella. Se guarda en la partida, así Continuar rehace el mismo mapa. En Nueva partida se puede fijar en 1337.",
+              P("GameSettings.cs", r"public static bool RandomMap", r"public static int NewRunSeed\(\)", incl=True),
+              P("CatacombsBuilder.cs", r"if \(SaveSystem\.Pending != null && SaveSystem\.Pending\.seed != 0\)", r"CheckpointSystem\.ApplyPendingSeed\(this\);", incl=True)),
             S("Opciones por nivel", "¿Por qué cada nivel se siente distinto?",
               "Cada zona del GDD tiene su MazeOptions: tamaño, rejas, qué tan rectos son los pasillos, bucles, salas, nichos y agua.",
               P("LevelGenerator.cs", r"case ZoneKind\.UpperCatacombs:", r"default: // InfernalLevels", incl=True, after=1)),
@@ -268,9 +272,9 @@ MODULES = [
         "sum": "Lo que pisas no es un modelo 3D: el código arma mallas celda por celda a partir de la cuadrícula y les pone material por zona.",
         "tree": [("Scripts/CatacombsBuilder.cs", "mallas de suelo, muros, techo, agua y pozos"),
                  ("Editor/CatacombsSceneGenerator.cs", "materiales, niebla, lámpara"),
-                 ("Editor/OssuaryTexture.cs", "pinta la textura de huesos y cráneos"),
+                 ("Scripts/Systems/WaterSurface.cs", "mueve las capas del agua"),
                  ("Scripts/Systems/DarknessEnforcer.cs", "luz ambiente siempre negra"),
-                 ("Textures/", "PavingStones131, castle_brick_01, Rock030, Ossuary")],
+                 ("Textures/", "PavingStones131, castle_brick_01, Rock030, CatacombWall001, SlimyWater")],
         "specs": [
             S("Suelo y techo por celda", "¿Cómo está hecho el suelo?",
               "Un cuadrado (quad) por cada celda caminable. Las celdas de agua bajan 45 cm y el techo de gateo queda a 1.1 m.",
@@ -279,9 +283,12 @@ MODULES = [
               "Por cada borde entre una celda caminable y una de roca se agrega un muro vertical. Sobresale arriba y abajo para que no se filtre luz.",
               P("CatacombsBuilder.cs", r"// Walls where a neighbour", r"Face\(x \+ 1, y", incl=True)),
             S("Material por zona", "¿Qué textura llevan las paredes?",
-              "Osario generado por código en los niveles 1 y 3, ladrillo (castle_brick_01) en 2 y 4, roca (Rock030) en 5 y 6. Una malla por pieza con MeshCollider.",
+              "Osario real (Catacomb Wall 001: cráneos y huesos con relieve parallax) en los niveles 1 y 3, ladrillo (castle_brick_01) en 2 y 4, roca (Rock030) en 5 y 6. Una malla por pieza con MeshCollider.",
               P("CatacombsBuilder.cs", r"bool infernal = level\.Zone", r'CreatePiece\(parent, "Water"', incl=True),
               P("CatacombsBuilder.cs", r"void CreatePiece\(")),
+            S("Agua estancada", "¿Cómo está hecha el agua?",
+              "Un cuadrado plano por celda inundada con la textura Slimy Water (agua turbia con restos) y un segundo mapa de normales de ondas. WaterSurface mueve las dos capas en direcciones distintas para que el reflejo de la lámpara tiemble.",
+              P("WaterSurface.cs", r"void Update\(\)"), img="water.jpg"),
             S("Irregular sin grietas", "¿Por qué el suelo no es plano?",
               "Cada esquina de la cuadrícula se mueve unos centímetros con value noise. Las celdas vecinas comparten esquina, así no quedan huecos.",
               P("CatacombsBuilder.cs", r"static float CornerNoise\(")),
@@ -382,6 +389,9 @@ MODULES = [
               "Hay que echar los ingredientes en el orden de la Gran Obra: negro, blanco, amarillo, rojo. Next guarda la etapa esperada; fallar revienta el horno.",
               P("Athanor.cs", r"public void Pour\("),
               P("Athanor.cs", r"void Burst\(\)", max=16), img="m_athanor_lit.jpg"),
+            S("Derrumbe del nivel 3", "¿Qué tan rápido cae el techo?",
+              "Empieza a 0.45 celdas/s y acelera con cada celda hasta 0.72, más rápido que gatear (0.56): solo escapas gateando con Shift. Unas piedras caen 2 celdas por delante como aviso.",
+              P("CollapseChase.cs", r"public static float DifficultyFactor", r"Mathf\.Min\(maxCellsPerSecond", incl=True)),
             S("Bajar de nivel", "¿Cómo se pasa al siguiente nivel?",
               "Una corrutina funde a negro, teletransporta al jugador a la entrada de abajo, guarda el checkpoint y vuelve a mostrar la imagen.",
               P("DescentHatch.cs", r"static IEnumerator Descend\(")),
@@ -449,6 +459,9 @@ MODULES = [
               "Cada carpeta de Resources/Audio es un grupo; Pick elige un clip al azar para que no suene repetido y PlayAt lo toca en 3D.",
               P("SoundBank.cs", r"public static AudioClip\[\] Get\("),
               P("SoundBank.cs", r"public static bool PlayAt\(")),
+            S("Sonido del agua", "¿Cómo suena caminar en el agua?",
+              "Con pasos grabados de vadeo; al correr se suma un chapoteo. La galería inundada tiene su propio ambiente de goteo y los Ahogados salen del agua con un chapoteo.",
+              P("GameAudio.cs", r"if \(water\)", r"else", max=14)),
             S("La voz de Scarlett", "¿De quién es la respiración que se oye?",
               "De Scarlett: 19 respiraciones y un grito de muerte femeninos, hechos por el equipo subiendo el tono (+6 y +7 semitonos) de las grabaciones originales. Al morir suena su grito y, si faltara, el sintetizado.",
               P("DeathSequence.cs", r"// Scarlett's own cry", r"GameAudio\.Scream\(1f\);", incl=True)),
@@ -543,7 +556,11 @@ MODULES = [
 ASSETS = [
     ("Texturas de ladrillo, tela y yeso", "Poly Haven", "CC0"),
     ("Texturas de suelo y roca", "ambientCG", "CC0"),
-    ("Pared de osario", "Generada por código (OssuaryTexture.cs)", "propia"),
+    ("Pared de osario (cráneos y huesos)", "Catacomb Wall 001, 3dtextures.me", "CC0"),
+    ("Agua estancada y ondas", "Slimy Water y Lake, Benkyou Studio (OpenGameArt)", "CC-BY 3.0"),
+    ("Pasos en agua", "Water Step Splashes, Yo Frankie! (OpenGameArt)", "CC-BY 3.0"),
+    ("Chapoteos y goteo", "qubodup (OpenGameArt)", "CC0"),
+    ("Voz de Scarlett", "el equipo, sobre Breath Scared (Little Robot Sound Factory)", "CC-BY 3.0, derivada"),
     ("Barril, candelabros, rocas, cajas, vasijas", "Poly Haven", "CC0"),
     ("Zombis con animaciones", "Unity Asset Store (gratis; no se suben al repo público)", "EULA Asset Store"),
     ("Efectos de terror", "Little Robot Sound Factory, OpenGameArt", "CC-BY 3.0"),

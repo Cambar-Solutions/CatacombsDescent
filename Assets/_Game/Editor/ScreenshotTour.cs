@@ -287,6 +287,7 @@ namespace CatacombsDescent.EditorTools
                     if (map[x, y] != Generation.Cell.Water) continue;
                     DescentHatch.Teleport(player, new Vector3((x + 0.5f) * cs, lv.TopY - builder.floodDepth + 0.1f, (y + 0.5f) * cs));
                     FaceOpenest(player, cam);
+                    cam.transform.localRotation = Quaternion.Euler(28f, 0f, 0f); // look down at the surface
                     yield return Wait(1.2f);
                     Capture(cam, "water");
                     goto doneWater;

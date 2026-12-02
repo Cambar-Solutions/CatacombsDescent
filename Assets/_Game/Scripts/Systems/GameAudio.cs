@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using CatacombsDescent.Generation;
 
 namespace CatacombsDescent
@@ -205,9 +205,27 @@ namespace CatacombsDescent
 
             bool water = InWater();
             var recorded = SoundBank.Pick(crawl || crouch ? SoundBank.StepsDust : SoundBank.StepsStone);
-            var clip = water ? _stepWater[_rng.Next(_stepWater.Length)] : recorded != null ? recorded : _stepStone[_rng.Next(_stepStone.Length)];
+            AudioClip clip;
+            float gain = 1f;
+            if (water)
+            {
+                // Wading: a recorded step, and when running a heavier splash on top.
+                var wade = SoundBank.Pick(SoundBank.StepsWater);
+                clip = wade != null ? wade : _stepWater[_rng.Next(_stepWater.Length)];
+                gain = wade != null ? 1.4f : 1f;
+                if (_player.IsSprinting && _rng.NextDouble() < 0.5)
+                {
+                    var splash = SoundBank.Pick(SoundBank.Splash);
+                    if (splash != null) _steps.PlayOneShot(splash, vol * 0.7f);
+                }
+            }
+            else
+            {
+                clip = recorded != null ? recorded : _stepStone[_rng.Next(_stepStone.Length)];
+                gain = recorded != null ? 1.6f : 1f;
+            }
             _steps.pitch = 0.9f + (float)_rng.NextDouble() * 0.2f;
-            _steps.PlayOneShot(clip, vol * (recorded != null && !water ? 1.6f : 1f));
+            _steps.PlayOneShot(clip, vol * gain);
             // What the dead hear: running and splashing carry far, crawling barely at all.
             float heard = _player.IsSprinting ? 11f : crawl ? 1f : crouch ? 2f : 5f;
             Noise.Emit(transform.position, water ? heard * 1.6f : heard);
@@ -266,7 +284,10 @@ namespace CatacombsDescent
             int level = Missions.CurrentLevel;
             if (level == _ambienceLevel && _ambience.isPlaying) return;
             _ambienceLevel = level;
-            var clip = SoundBank.Pick(level >= 4 ? SoundBank.AmbienceHell : SoundBank.AmbienceCave);
+            bool flooded = _builder != null && level >= 0 && level < _builder.Levels.Count
+                           && _builder.Levels[level].Zone == ZoneKind.FloodedGallery;
+            var clip = flooded ? SoundBank.Pick(SoundBank.AmbienceWater) : null;
+            if (clip == null) clip = SoundBank.Pick(level >= 4 ? SoundBank.AmbienceHell : SoundBank.AmbienceCave);
             if (clip == null) return;
             _ambience.clip = clip;
             _ambience.volume = level >= 4 ? 0.35f : 0.22f;

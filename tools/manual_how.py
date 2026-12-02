@@ -73,6 +73,13 @@ HOW = {
          "Los zombis miden 1.6 m: no caben y, además, no ven a quien está escondido ahí."],
         [("Niches", "nichos pedidos: 14 en los niveles 1 y 5, 12 en el 2, 10 en el 4"),
          ("ReservedDeadEnds", "8: callejones que siempre quedan libres para objetos de misión")]),
+    "Semilla del mapa": (
+        ["Al empezar una partida nueva, NewRunSeed() da un número al azar (o 1337 si el mapa es fijo).",
+         "Se guarda en CatacombsBuilder.NextRunSeed y en la partida (SaveData.seed).",
+         "Build() usa la semilla de la partida que se va a cargar; si no hay, la de la partida nueva.",
+         "Con la misma semilla el laberinto, los props, las misiones y los zombis salen idénticos."],
+        [("RandomMap", "opción guardada en PlayerPrefs; por defecto aleatorio"), ("FixedSeed", "1337, el mapa probado"),
+         ("SaveData.seed", "0 en partidas viejas: usa la de la escena")]),
     "Opciones por nivel": (
         ["LevelGenerator elige un MazeOptions según la zona del GDD (ZoneKind).",
          "El primer número es el tamaño del mapa en celdas; luego se llama a MazeCarver.Generate con esas opciones."],
@@ -102,9 +109,16 @@ HOW = {
          "Niveles 1 y 3: pared de osario con huesos y cráneos.",
          "El resto: ladrillo húmedo.",
          "CreatePiece() convierte cada lista de cuadrados en una Mesh con MeshFilter, MeshRenderer y MeshCollider (el agua no lleva collider)."],
-        [("ossuaryMaterial", "textura generada por OssuaryTexture.cs"),
+        [("ossuaryMaterial", "Catacomb Wall 001 (CC0): color, normales, oclusión y altura para parallax; un mosaico mide 2 m"),
          ("wallMaterial", "castle_brick_01 de Poly Haven"), ("rockMaterial", "Rock030 de ambientCG"),
          ("MeshCollider", "permite caminar, chocar y hornear el NavMesh")]),
+    "Agua estancada": (
+        ["Las celdas de agua bajan 45 cm y encima se pone un cuadrado plano: la superficie.",
+         "Su material lleva la textura Slimy Water (color y normales) y un mapa de detalle con ondas de lago.",
+         "Cada frame WaterSurface mueve la capa de color en una dirección y la de ondas en otra, muy despacio.",
+         "Con suavidad 0.93 la lámpara se refleja y el reflejo tiembla con las ondas."],
+        [("scumDrift", "0.006, 0.003 UV/s: la capa de restos"), ("rippleDrift", "−0.025, 0.018 UV/s: las ondas"),
+         ("tiling", "un mosaico por celda (0.5) y 3 de ondas (1.5)")]),
     "Irregular sin grietas": (
         ["Mezcla x, y y un canal con números primos y operaciones de bits (hash).",
          "Convierte el resultado a un valor entre −1 y 1.",
@@ -229,6 +243,13 @@ HOW = {
          "Al reventar apaga la lámpara 6 s, baja la cordura 15 % y hace un ruido de 30 m."],
         [("Stages", "Nigredo, Albedo, Citrinitas, Rubedo (orden de la Gran Obra)"),
          ("Next", "etapa esperada"), ("_cooldownUntil", "2.5 s de espera tras un error")]),
+    "Derrumbe del nivel 3": (
+        ["Al tomar la cámara de Benji, tras 2 s, el techo se cae celda por celda por el camino hasta la salida.",
+         "La espera entre celdas baja con cada celda caída: empieza a 0.45 celdas/s y llega a 0.72.",
+         "Gatear normal es 0.56 celdas/s: hay que gatear corriendo (Shift) y administrar el aliento.",
+         "Dos celdas por delante caen piedras como aviso; si te alcanza o te deja sin salida, mueres."],
+        [("startCellsPerSecond", "0.45"), ("accelPerCell", "+0.012 por celda"), ("maxCellsPerSecond", "0.72"),
+         ("DifficultyFactor", "×0.85 Explorador, ×1 Normal, ×1.1 Descenso")]),
     "Bajar de nivel": (
         ["Funde la pantalla a negro en 0.7 s.",
          "Teletransporta al jugador a la entrada del nivel de abajo (apaga el CharacterController un instante para que no lo devuelva).",
@@ -381,6 +402,13 @@ HOW = {
          "Durante 2.5 s el pedestal ignora al jugador para no guardar otra vez al aparecer."],
         [("SuppressUntil", "2.5 s sin guardar tras aparecer"),
          ("Completed", "Restore lo vuelve a lanzar: rejas y trampilla se abren solas")]),
+    "Sonido del agua": (
+        ["Cada paso revisa si estás en una celda de agua.",
+         "Si es así, toca un paso de vadeo grabado; corriendo, con 50 % de probabilidad, suma un chapoteo.",
+         "El ruido que oyen los zombis es 1.6 veces mayor en el agua.",
+         "En la galería inundada el ambiente es un goteo de sótano; los Ahogados salen con un chapoteo."],
+        [("steps_water", "2 pasos (Yo Frankie!, CC-BY)"), ("splash", "6 chapoteos (qubodup, CC0)"),
+         ("ambience_water", "goteo de 20 s (qubodup, CC0)")]),
     "La voz de Scarlett": (
         ["El grupo «breath» de Resources/Audio ahora trae 19 respiraciones con voz femenina.",
          "GameAudio las usa igual que antes: más fuertes con cansancio y poca cordura.",

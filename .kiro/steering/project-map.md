@@ -17,7 +17,9 @@ Todo en `Assets/_Game/`. Namespace `CatacombsDescent`. Sin assets externos salvo
 | Minimapa circular (gira con el jugador, solo lo explorado, tecla M) | `Systems/Minimap.cs` |
 | ATAJOS (empezar en cualquier nivel, SALTAR NIVEL en pausa; ranura oculta `SaveSystem.DemoSlot`) | `Systems/GameUI.cs` (`DrawShortcuts`, `SkipLevel`), `DescentHatch.GoDown` |
 | Materiales / texturas / niebla / luz de linterna | `Editor/CatacombsSceneGenerator.cs` (regenerar escena: `tools\unity.ps1 scene`) |
-| Textura de osario (huesos y cráneos) | `Editor/OssuaryTexture.cs` (se hornea si faltan los PNG en `Textures/Ossuary`) |
+| Pared de osario (cráneos y huesos, parallax) / agua estancada | `Textures/CatacombWall001`, `Textures/SlimyWater` (materiales en `Editor/CatacombsSceneGenerator.cs`); `Systems/WaterSurface.cs` |
+| Semilla del mapa (aleatoria por partida, guardada en la partida) | `GameSettings.RandomMap/NewRunSeed`, `CatacombsBuilder.NextRunSeed`, `SaveData.seed` |
+| Derrumbe del nivel 3 (velocidad, aceleración, piedras) | `Missions/CollapseChase.cs` |
 | Texturas CC0 descargadas | `tools/assets.json` + `tools/fetch-assets.ps1` (genera `CREDITS.md`) |
 | Objetos de gameplay por nivel (trampillas, puzzle, notas, Colgados, reliquias, jefe) | `Scripts/Interaction/LevelDirector.cs` (`Populate`, `PlaceHanged`) |
 | Textos narrativos (notas, reliquias) | `LevelDirector.cs` → `NoteLibrary` |

@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 using CatacombsDescent.Generation;
 
@@ -20,6 +20,15 @@ namespace CatacombsDescent
         [Header("Seed")]
         public int seed = 1337;
         public bool randomizeSeedOnBuild = false;
+
+        /// <summary>
+        /// Seed chosen on the menu for the next run (new game or ATAJOS). A saved
+        /// run uses the seed stored in its save instead, so Continue rebuilds the same map.
+        /// </summary>
+        public static int? NextRunSeed;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetSeedStatics() => NextRunSeed = null;
 
         [Header("Level grid size (cells)")]
         public int levelWidth = 48;
@@ -109,6 +118,8 @@ namespace CatacombsDescent
 
         public void Build()
         {
+            if (SaveSystem.Pending != null && SaveSystem.Pending.seed != 0) seed = SaveSystem.Pending.seed;
+            else if (NextRunSeed.HasValue) seed = NextRunSeed.Value;
             CheckpointSystem.ApplyPendingSeed(this); // a checkpoint rebuilds the layout it was saved in
             Clear();
             FaceSpots.Clear();
@@ -475,6 +486,8 @@ namespace CatacombsDescent
 
             if (addCollider)
                 go.AddComponent<MeshCollider>().sharedMesh = mesh;
+            if (name == "Water")
+                go.AddComponent<WaterSurface>();
         }
 
         // A simple vertical shaft (open box) linking two levels.

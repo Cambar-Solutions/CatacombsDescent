@@ -1,4 +1,4 @@
-#if UNITY_EDITOR
+﻿#if UNITY_EDITOR
 using System.IO;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -55,9 +55,36 @@ namespace CatacombsDescent.EditorTools
             var clothMat = BuildMaterial("hessian_230", "Mat_Cloth", new Color(0.32f, 0.27f, 0.22f), 0.05f);
             var candleMat = BuildColorMaterial("Mat_Candle", new Color(0.93f, 0.88f, 0.72f), 0.2f);
             // Black, still water: almost no albedo, mirror-smooth so the lamp glints on it.
-            var waterMat = BuildColorMaterial("Mat_Water", new Color(0.01f, 0.015f, 0.02f), 0.96f);
-            if (!OssuaryTexture.Exists) OssuaryTexture.Bake();
-            var ossuaryMat = BuildMaterial("Ossuary", "Mat_Ossuary", null, 0.3f);
+            // Stagnant, murky water (Benkyou Studio "Slimy Water", CC-BY 3.0): debris and
+            // scum on a dark surface, wet sheen for the lamp. A second normal map
+            // (lake ripples) drifts the other way at runtime (WaterSurface).
+            var waterMat = BuildMaterial("SlimyWater", "Mat_Water", new Color(0.85f, 0.88f, 0.82f), 0.93f);
+            // Water UVs run 0..2 per 2 m cell: 0.5 = one whole (seamless) tile per cell.
+            waterMat.SetTextureScale("_BaseMap", new Vector2(0.5f, 0.5f));
+            waterMat.SetFloat("_BumpScale", 0.6f);
+            var ripples = LoadTex($"{TexRoot}/SlimyWater", "_Ripples", isNormal: true, srgb: false);
+            if (ripples)
+            {
+                waterMat.SetTexture("_DetailNormalMap", ripples);
+                waterMat.SetTextureScale("_DetailAlbedoMap", new Vector2(1.5f, 1.5f));
+                waterMat.SetFloat("_DetailNormalMapScale", 0.5f);
+                waterMat.EnableKeyword("_DETAIL_MULX2");
+            }
+            EditorUtility.SetDirty(waterMat);
+            // Real ossuary wall (3dtextures.me "Catacomb Wall 001", CC0): skulls and
+            // bones set in mortar, with height for parallax relief. One tile = 2 m,
+            // so the skulls come out life-size (about 20 cm).
+            var ossuaryMat = BuildMaterial("CatacombWall001", "Mat_Ossuary", new Color(0.78f, 0.76f, 0.72f), 0.22f);
+            ossuaryMat.SetTextureScale("_BaseMap", new Vector2(0.5f, 0.5f));
+            var ossuaryHeight = LoadTex($"{TexRoot}/CatacombWall001", "_Height", isNormal: false, srgb: false);
+            if (ossuaryHeight)
+            {
+                ossuaryMat.SetTexture("_ParallaxMap", ossuaryHeight);
+                ossuaryMat.SetFloat("_Parallax", 0.035f);
+                ossuaryMat.EnableKeyword("_PARALLAXMAP");
+            }
+            ossuaryMat.SetFloat("_BumpScale", 1.4f);
+            EditorUtility.SetDirty(ossuaryMat);
             // Rust, not polished metal: with a black environment a metallic surface
             // reflects nothing and reads as pure black.
             var ironMat = BuildColorMaterial("Mat_Iron", new Color(0.42f, 0.27f, 0.17f), 0.3f);

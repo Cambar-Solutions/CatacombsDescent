@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
@@ -14,6 +14,7 @@ namespace CatacombsDescent
         public float oil = 1f;
         public float sanity = 1f;
         public int difficulty = (int)Difficulty.Normal;
+        public int seed;               // map of this run (0 = old save: the scene default)
         public List<string> noteTitles = new List<string>();
         public List<string> noteBodies = new List<string>();
         public string savedAt;
@@ -99,7 +100,7 @@ namespace CatacombsDescent
         /// <summary>Snapshot the live run as a checkpoint at <paramref name="level"/> and write it.</summary>
         public static void Checkpoint(CatacombsBuilder builder, int level)
         {
-            var data = new SaveData { level = level, difficulty = (int)GameSettings.Current };
+            var data = new SaveData { level = level, difficulty = (int)GameSettings.Current, seed = builder != null ? builder.seed : 0 };
             if (builder != null && level >= 0 && level < builder.Levels.Count)
                 data.zoneName = LevelNames.Get(builder.Levels[level].Zone);
 

@@ -261,6 +261,7 @@ namespace CatacombsDescent
         {
             if (Current != State.Dormant) return;
             _rise = 1f;
+            GameAudio.At(SoundBank.Splash, transform.position, 1f); // it bursts out of the black water
             GameAudio.Sting(0.8f);
             Noise.Emit(transform.position, 6f);
         }

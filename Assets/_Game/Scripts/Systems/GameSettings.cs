@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace CatacombsDescent
 {
@@ -16,7 +16,20 @@ namespace CatacombsDescent
     /// </summary>
     public static class GameSettings
     {
-        const string KVolume = "opt.volume", KSens = "opt.sensitivity", KPerma = "opt.permadeath";
+        const string KVolume = "opt.volume", KSens = "opt.sensitivity", KPerma = "opt.permadeath", KRandom = "opt.randommap";
+
+        /// <summary>The hand-tested layout used when the map is not random.</summary>
+        public const int FixedSeed = 1337;
+
+        /// <summary>New games get a fresh random seed (a new map) instead of <see cref="FixedSeed"/>.</summary>
+        public static bool RandomMap
+        {
+            get => PlayerPrefs.GetInt(KRandom, 1) == 1;
+            set => PlayerPrefs.SetInt(KRandom, value ? 1 : 0);
+        }
+
+        /// <summary>Seed for a new run: random if <see cref="RandomMap"/>, otherwise the fixed one.</summary>
+        public static int NewRunSeed() => RandomMap ? new System.Random().Next(1, int.MaxValue) : FixedSeed;
 
         public static float MasterVolume
         {
