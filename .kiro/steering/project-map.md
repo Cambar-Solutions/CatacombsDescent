@@ -47,3 +47,4 @@ Todo en `Assets/_Game/`. Namespace `CatacombsDescent`. Sin assets externos salvo
 - `import -Method <.unitypackage>` importa un paquete; `import-store-assets.ps1` importa los de la tienda y arma la biblioteca.
 - `scene` regenera la escena; `method -Method X.Y.Z` ejecuta cualquier método del editor.
 - Build Windows: `method -Method CatacombsDescent.EditorTools.GameBuilder.BuildWindows`.
+- Manual web (docs/manual: index.html código, contexto.html contexto): `python tools\make-manual.py`. Fragmentos en `tools/make-manual.py` (MODULES), explicaciones en `tools/manual_how.py` (HOW, por título), contexto en `tools/manual_context.py`.

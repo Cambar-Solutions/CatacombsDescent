@@ -535,17 +535,38 @@ ASSETS = [
 
 # --------------------------------------------------------------- page
 
+import sys as _sys
+_sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from manual_how import HOW
+
 CSS = open(os.path.join(os.path.dirname(__file__), "manual.css"), encoding="utf-8").read()
+
+
+def how_html(title):
+    entry = HOW.get(title)
+    if not entry:
+        WARN.append(f"sin «cómo funciona»: {title}")
+        return ""
+    steps, params = entry
+    ol = "".join(f"<li>{html.escape(x)}</li>" for x in steps)
+    rows = "".join(f'<tr><td><span class="path">{html.escape(n)}</span></td><td>{html.escape(v)}</td></tr>' for n, v in params)
+    table = (f'<h4>Parámetros y con base en qué trabaja</h4><table class="files params"><tbody>{rows}</tbody></table>' if rows else "")
+    return (f'<details class="fold how"><summary>Cómo funciona</summary><div class="fold-body">'
+            f'<ol class="steps">{ol}</ol>{table}</div></details>')
 
 
 def spec_html(mid, k, s):
     pieces = "".join(code_html(p) for p in s["pieces"])
+    first = s["pieces"][0].cut() if s["pieces"] else None
+    where = f' <span class="path">{html.escape(first["file"].split("/")[-1])}</span>' if first else ""
+    code = (f'<details class="fold src"><summary>Ver código{where}</summary><div class="fold-body">{pieces}</div></details>'
+            if pieces else "")
     img = (f'<img class="shot" src="img/{s["img"]}" alt="{html.escape(s["title"])}" loading="lazy">' if s["img"] else "")
     return (f'<article class="spec" id="{mid}-{k + 1}">'
             f'<h3>{html.escape(s["title"])}</h3>'
             f'<p class="q">{html.escape(s["q"])}</p>'
             f'<p class="a">{html.escape(s["a"])}</p>'
-            f'{img}{pieces}</article>')
+            f'{img}{how_html(s["title"])}{code}</article>')
 
 
 def module_html(m):
@@ -571,55 +592,94 @@ def assets_html():
             '</section>')
 
 
-body = "".join(module_html(m) for m in MODULES) + assets_html()
-spec_count = sum(len(m["specs"]) for m in MODULES) + 1
+# --------------------------------------------------------------- pages
 
-page = f"""<!doctype html>
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from manual_context import CONTEXT
+
+JS = open(os.path.join(os.path.dirname(__file__), "manual.js"), encoding="utf-8").read()
+FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com">'
+         '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
+         '<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400'
+         '&family=IM+Fell+English:ital@0;1&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">')
+TABS = [("index.html", "Código"), ("contexto.html", "Contexto del juego")]
+
+
+def ctx_card(mid, k, c):
+    img = f'<img class="shot" src="img/{c["img"]}" alt="{html.escape(c["title"])}" loading="lazy">' if c["img"] else ""
+    return (f'<article class="spec" id="{mid}-{k + 1}"><h3>{html.escape(c["title"])}</h3>'
+            f'<p class="q">{html.escape(c["q"])}</p><p class="a">{html.escape(c["a"])}</p>{c["body"]}{img}</article>')
+
+
+def ctx_module(m):
+    cards = "".join(ctx_card(m["id"], k, c) for k, c in enumerate(m["cards"]))
+    return (f'<section class="module" id="{m["id"]}" data-title="{html.escape(m["title"])}">'
+            f'<header><span class="depth">{m["depth"]}</span><h2>{html.escape(m["title"])}</h2>'
+            f'<p class="lede">{html.escape(m["sum"])}</p></header>{cards}</section>')
+
+
+def page(filename, title, kicker, intro, how, body, placeholder):
+    tabs = "".join(f'<a href="{href}"{" aria-current=\"page\"" if href == filename else ""}>{label}</a>' for href, label in TABS)
+    search = (f'<label class="search"><span>Buscar</span><input type="search" class="q-input" '
+              f'placeholder="{placeholder}" autocomplete="off"></label>')
+    doc = f"""<!doctype html>
 <html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Manual técnico: As Above, So Below: Descenso</title>
-<meta name="description" content="Cómo funciona el código del juego, módulo por módulo, con los fragmentos reales.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IM+Fell+English:ital@0;1&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<title>{html.escape(kicker)}: As Above, So Below: Descenso</title>
+<meta name="description" content="{html.escape(intro)}">
+{FONTS}
 <style>{CSS}</style>
 </head>
 <body>
+<nav class="tabs" aria-label="Secciones del manual">{tabs}</nav>
 <header class="hero">
   <div>
-    <h1>As Above, So Below: Descenso <i>Cómo funciona el código</i></h1>
-    <p>{len(MODULES) + 1} módulos y {spec_count} piezas. Cada pieza trae la pregunta que te pueden hacer, la respuesta corta y el código real que la resuelve, con su archivo y sus líneas.</p>
-    <p class="how">Busca una palabra (por ejemplo <em>NavMesh</em>, <em>cordura</em> o <em>reja</em>) para ir directo a la respuesta.</p>
+    <h1>{html.escape(title)} <i>{html.escape(kicker)}</i></h1>
+    <p>{intro}</p>
+    <p class="how">{how}</p>
   </div>
 </header>
 <div class="layout">
-  <nav class="gauge" aria-label="Módulos">
-    <label class="search"><span>Buscar</span><input type="search" class="q-input" placeholder="NavMesh, reja, sonido…" autocomplete="off"></label>
-    <div class="rail"><span class="fill" aria-hidden="true"></span><ol id="gauge"></ol></div>
-  </nav>
+  <nav class="gauge" aria-label="Módulos">{search}<div class="rail"><span class="fill" aria-hidden="true"></span><ol id="gauge"></ol></div></nav>
   <main>
     <details class="mobile-nav" id="mnav">
       <summary><span>Módulos</span><span class="cur" id="mcur"></span></summary>
-      <label class="search"><span>Buscar</span><input type="search" class="q-input" placeholder="NavMesh, reja, sonido…" autocomplete="off"></label>
-      <ol id="mlist"></ol>
-      <div class="bar" aria-hidden="true"></div>
+      {search}<ol id="mlist"></ol><div class="bar" aria-hidden="true"></div>
     </details>
-    <p class="empty" id="empty" hidden>Nada coincide con esa búsqueda. Prueba con otra palabra, como <em>zombi</em> o <em>malla</em>.</p>
+    <p class="empty" id="empty" hidden>Nada coincide con esa búsqueda. Prueba con otra palabra.</p>
     {body}
   </main>
 </div>
 <footer>As Above, So Below: Descenso. Cambar Solutions. Unity 6 con URP. Generado con tools/make-manual.py desde el código del repositorio:
 <a href="https://github.com/Cambar-Solutions/CatacombsDescent">github.com/Cambar-Solutions/CatacombsDescent</a></footer>
-<script>{open(os.path.join(os.path.dirname(__file__), "manual.js"), encoding="utf-8").read()}</script>
+<script>{JS}</script>
 </body>
 </html>
 """
+    out = os.path.join(os.path.dirname(OUT), filename)
+    with open(out, "w", encoding="utf-8", newline="\n") as f:
+        f.write(doc)
+    return out
 
+
+code_body = "".join(module_html(m) for m in MODULES) + assets_html()
+spec_count = sum(len(m["specs"]) for m in MODULES) + 1
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
-with open(OUT, "w", encoding="utf-8", newline="\n") as f:
-    f.write(page)
+page("index.html", "As Above, So Below: Descenso", "Cómo funciona el código",
+     f"{len(MODULES) + 1} módulos y {spec_count} piezas. Cada pieza trae la pregunta que te pueden hacer, "
+     "la respuesta corta y el código real que la resuelve, con su archivo y sus líneas.",
+     "Busca una palabra (por ejemplo <em>NavMesh</em>, <em>cordura</em> o <em>reja</em>) para ir directo a la respuesta.",
+     code_body, "NavMesh, reja, sonido…")
+
+ctx_count = sum(len(m["cards"]) for m in CONTEXT)
+page("contexto.html", "As Above, So Below: Descenso", "Contexto del juego",
+     "La historia, los niveles, los enemigos, la ficha técnica, los números clave y lo que hay que tener en cuenta antes de la defensa.",
+     "Busca una palabra (por ejemplo <em>Reflejo</em>, <em>semilla</em> o <em>licencia</em>).",
+     "".join(ctx_module(m) for m in CONTEXT), "Reflejo, semilla, licencia…")
+
 for w in WARN:
     print("AVISO:", w)
-print(f"OK {len(MODULES) + 1} módulos, {spec_count} piezas -> {OUT}")
+print(f"OK código: {len(MODULES) + 1} módulos, {spec_count} piezas · contexto: {len(CONTEXT)} módulos, {ctx_count} tarjetas")

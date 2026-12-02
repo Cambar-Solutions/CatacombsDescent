@@ -34,8 +34,9 @@ namespace CatacombsDescent
                         Spawn(builder, lv, i, ZombieKind.Errante, 2 + extra, zone: -1);
                         break;
                     case ZoneKind.InfernalLevels:
-                        Spawn(builder, lv, i, ZombieKind.Errante, 5 + extra, zone: -1);
+                        // El Ardiente first: the errantes would otherwise fill every spaced spot in zone 0.
                         Spawn(builder, lv, i, ZombieKind.Ardiente, 1, zone: 0);
+                        Spawn(builder, lv, i, ZombieKind.Errante, 5 + extra, zone: -1);
                         break;
                     // NarrowPassage: crawl tunnels the dead cannot enter (the cave-in is the threat).
                     // TheBottom: El Reflejo only.

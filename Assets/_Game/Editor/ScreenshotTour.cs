@@ -61,6 +61,10 @@ namespace CatacombsDescent.EditorTools
             var player = GameObject.FindWithTag("Player").transform;
             var cam = player.GetComponentInChildren<Camera>();
             float cs = builder.cellSize;
+            // The tour jumps between levels in any order: keep every level (and its
+            // athanor, zombies, props) as built instead of sealing and regenerating.
+            var director = player.GetComponent<DescentDirector>();
+            if (director != null) { director.sealBehind = false; director.mutateBehind = false; }
 
             for (int i = 0; i < builder.Levels.Count; i++)
             {

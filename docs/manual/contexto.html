@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contexto del juego: As Above, So Below: Descenso</title>
+<meta name="description" content="La historia, los niveles, los enemigos, la ficha técnica, los números clave y lo que hay que tener en cuenta antes de la defensa.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IM+Fell+English:ital@0;1&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>:root {
+  --stone: #1d1813;
+  --stone-2: #26201a;
+  --stone-3: #332a21;
+  --pit: #14100c;
+  --bone: #e9dfca;
+  --bone-dim: #b3a790;
+  --lamp: #e0a44a;
+  --verdigris: #86ad9b;
+  --ember: #d0694e;
+  --rule: #4a3d30;
+  --display: "IM Fell English", "Iowan Old Style", Georgia, serif;
+  --body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", Consolas, monospace;
+  --measure: 66ch;
+  --rail: 15.5rem;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 1.2rem; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; background: var(--stone); color: var(--bone); font: 400 1.0625rem/1.6 var(--body); -webkit-font-smoothing: antialiased; }
+img { max-width: 100%; display: block; }
+a { color: var(--lamp); text-underline-offset: 0.18em; }
+a:focus-visible, summary:focus-visible, input:focus-visible { outline: 2px solid var(--lamp); outline-offset: 3px; border-radius: 2px; }
+h1, h2, h3, h4 { margin: 0; }
+h1, h2 { font-family: var(--display); font-weight: 400; line-height: 1.1; }
+p { margin: 0 0 1em; }
+.path { font-family: var(--mono); font-size: 0.84em; color: var(--verdigris); overflow-wrap: anywhere; }
+
+/* hero */
+.hero {
+  min-height: min(78vh, 46rem); display: grid; align-items: end;
+  padding: 2rem clamp(1.25rem, 5vw, 4.5rem) clamp(2.5rem, 6vh, 4.5rem);
+  background:
+    radial-gradient(ellipse 65% 75% at 55% 50%, transparent 0%, rgba(29,24,19,.3) 55%, var(--stone) 100%),
+    linear-gradient(180deg, rgba(29,24,19,0) 0%, rgba(29,24,19,.35) 60%, var(--stone) 97%),
+    url("img/level0_UpperCatacombs.jpg") center 40% / cover no-repeat;
+}
+.hero h1 { font-size: clamp(2.5rem, 7vw, 5.8rem); max-width: 14ch; text-shadow: 0 0 2.5rem rgba(224,164,74,.18); }
+.hero h1 i { display: block; font-size: 0.5em; color: var(--lamp); margin-top: 0.3em; }
+.hero p { max-width: 54ch; margin-top: 1.3rem; font-size: 1.12rem; }
+.hero .how { color: var(--bone-dim); font-size: 0.98rem; margin-top: 0.3rem; }
+
+/* layout */
+.layout { display: grid; grid-template-columns: var(--rail) minmax(0, 1fr); gap: clamp(2rem, 4vw, 4rem); padding: 0 clamp(1.25rem, 5vw, 4.5rem) 6rem; }
+main { min-width: 0; }
+
+/* depth gauge */
+.gauge { position: sticky; top: 1.2rem; align-self: start; max-height: calc(100vh - 2.4rem); overflow-y: auto; padding: 0.3rem 0 1rem; }
+.gauge ol { list-style: none; margin: 0; padding: 0; }
+.rail { position: relative; margin-top: 1.1rem; }
+.rail::before, .gauge .fill { content: ""; position: absolute; left: 0.45rem; top: 0.6rem; width: 2px; }
+.rail::before { bottom: 0.6rem; background: var(--rule); }
+.gauge .fill { height: var(--depth, 0%); max-height: calc(100% - 1.2rem); background: linear-gradient(var(--lamp), #a8742c); box-shadow: 0 0 .7rem rgba(224,164,74,.55); transition: height .25s linear; }
+@media (prefers-reduced-motion: reduce) { .gauge .fill { transition: none; } }
+.gauge li a { display: grid; grid-template-columns: 3.6rem 1fr; gap: .4rem; padding: .36rem 0 .36rem 1.6rem; position: relative; color: var(--bone-dim); text-decoration: none; font-size: .92rem; line-height: 1.3; }
+.gauge li a::before { content: ""; position: absolute; left: .17rem; top: .7rem; width: .6rem; height: .6rem; border-radius: 50%; background: var(--stone); border: 2px solid var(--rule); }
+.gauge li a .m { font-family: var(--mono); font-size: .76rem; color: var(--rule); padding-top: .12rem; }
+.gauge li a:hover { color: var(--bone); }
+.gauge li a.passed::before { border-color: #a8742c; background: #a8742c; }
+.gauge li a.here { color: var(--bone); }
+.gauge li a.here .m { color: var(--lamp); }
+.gauge li a.here::before { border-color: var(--lamp); background: var(--lamp); box-shadow: 0 0 .6rem var(--lamp); }
+.gauge li.off { display: none; }
+
+.search { display: grid; gap: .3rem; font-size: .85rem; color: var(--bone-dim); }
+.search input { width: 100%; font: inherit; font-size: .95rem; color: var(--bone); background: var(--pit); border: 1px solid var(--rule); border-radius: 3px; padding: .55rem .7rem; }
+.search input::placeholder { color: #7d7262; }
+.empty { margin-top: 2rem; color: var(--bone-dim); }
+.mobile-nav { display: none; }
+
+/* modules */
+.module { padding: 4rem 0 .5rem; border-top: 1px solid var(--rule); }
+section.module:first-of-type { border-top: 0; padding-top: 2rem; }
+.module > header { max-width: var(--measure); margin-bottom: 1.6rem; }
+.depth { font-family: var(--mono); font-size: .85rem; color: var(--lamp); display: block; margin-bottom: .5rem; }
+.module h2 { font-size: clamp(2rem, 4.2vw, 3rem); }
+.lede { font-size: 1.14rem; margin-top: .8rem; }
+
+/* overview: the module's files next to its pieces */
+.overview { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 1.5rem; background: var(--stone-2); padding: 1.1rem 1.3rem; max-width: 64rem; }
+.overview h4 { font: 700 .88rem/1.3 var(--body); color: var(--bone-dim); margin-bottom: .6rem; }
+.tree { margin: 0; font: .8rem/1.65 var(--mono); color: var(--rule); overflow-x: auto; white-space: pre; }
+.tree .tr { display: block; }
+.tree .dir { color: var(--lamp); font-weight: 600; }
+.tree .fi { color: var(--bone); }
+.tree i { font: italic .82rem var(--body); color: var(--bone-dim); margin-left: .8em; }
+.toc { margin: 0; padding-left: 1.3rem; font-size: .95rem; }
+.toc li { margin-bottom: .3rem; }
+.toc li::marker { color: var(--lamp); font-family: var(--mono); font-size: .8em; }
+.toc a { color: var(--bone); text-decoration: none; }
+.toc a:hover { color: var(--lamp); text-decoration: underline; }
+
+/* a piece: question, short answer, the code */
+.spec { max-width: 64rem; padding: 2.2rem 0 .4rem; }
+.spec h3 { font: 700 1.28rem/1.25 var(--body); color: var(--bone); }
+.spec .q { margin: .55rem 0 .2rem; color: var(--lamp); font-style: italic; max-width: var(--measure); }
+.spec .a { max-width: var(--measure); margin-bottom: .9rem; }
+.spec.off { display: none; }
+.shot { width: min(100%, 30rem); border: 1px solid var(--rule); margin: .2rem 0 .8rem; background: #000; }
+.spec .shot[src*="map_"] { image-rendering: pixelated; width: min(100%, 18rem); }
+
+.code { margin: .6rem 0 0; border: 1px solid var(--rule); background: var(--pit); }
+.code + .code { margin-top: .8rem; }
+.code figcaption { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; padding: .5rem .9rem; border-bottom: 1px solid var(--rule); background: var(--stone-2); font-size: .8rem; }
+.code .lines { color: var(--bone-dim); font-family: var(--mono); font-size: .76rem; }
+.code pre { margin: 0; padding: .7rem 0; overflow-x: auto; max-height: 34rem; }
+.code code { font: .82rem/1.58 var(--mono); color: #d8cdb6; display: block; min-width: max-content; }
+.code .l { display: block; padding: 0 1rem 0 0; white-space: pre; }
+.code .l::before { content: attr(data-n); display: inline-block; width: 3.4rem; padding-right: 1rem; text-align: right; color: #5c4f40; user-select: none; }
+.code .l.more { color: var(--bone-dim); font-style: italic; font-family: var(--body); }
+.code .k { color: #d49a5a; }
+.code .t { color: var(--verdigris); }
+.code .f { color: #e8c785; }
+.code .s { color: #b9c27d; }
+.code .n { color: #d28a72; }
+.code .c { color: #7d7262; font-style: italic; }
+
+.files { width: 100%; border-collapse: collapse; margin: .4rem 0 .8rem; font-size: .96rem; }
+.files th { text-align: left; font: 700 .85rem/1.3 var(--body); color: var(--bone-dim); padding: 0 .9rem .5rem 0; border-bottom: 1px solid var(--rule); }
+.files td { padding: .6rem .9rem .6rem 0; border-bottom: 1px solid var(--stone-3); vertical-align: top; }
+
+footer { padding: 3rem clamp(1.25rem, 5vw, 4.5rem); border-top: 1px solid var(--rule); color: var(--bone-dim); font-size: .92rem; }
+
+@media (max-width: 960px) {
+  .layout { grid-template-columns: 1fr; gap: 0; }
+  .gauge { display: none; }
+  .mobile-nav { display: block; position: sticky; top: 0; z-index: 5; margin: 0 calc(-1 * clamp(1.25rem, 5vw, 4.5rem)); background: rgba(29,24,19,.97); border-bottom: 1px solid var(--rule); }
+  .mobile-nav summary { list-style: none; cursor: pointer; padding: .85rem clamp(1.25rem, 5vw, 4.5rem); display: flex; justify-content: space-between; gap: 1rem; font-weight: 700; }
+  .mobile-nav summary::-webkit-details-marker { display: none; }
+  .mobile-nav summary .cur { color: var(--lamp); font-weight: 400; text-align: right; }
+  .mobile-nav .search { padding: 0 clamp(1.25rem, 5vw, 4.5rem) .8rem; }
+  .mobile-nav ol { list-style: none; margin: 0; padding: 0 clamp(1.25rem, 5vw, 4.5rem) 1rem; max-height: 55vh; overflow-y: auto; }
+  .mobile-nav li a { display: grid; grid-template-columns: 3.6rem 1fr; padding: .55rem 0; color: var(--bone); text-decoration: none; border-top: 1px solid var(--stone-3); }
+  .mobile-nav li a .m { font-family: var(--mono); font-size: .78rem; color: var(--lamp); padding-top: .15rem; }
+  .mobile-nav li.off { display: none; }
+  .mobile-nav .bar { height: 2px; background: var(--lamp); width: var(--depth, 0%); box-shadow: 0 0 .5rem var(--lamp); }
+  .overview { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  body { font-size: 1rem; }
+  .code code { font-size: .76rem; }
+  .code .l::before { width: 2.6rem; padding-right: .7rem; }
+  .files thead { display: none; }
+  .files, .files tbody, .files tr, .files td { display: block; width: 100%; }
+  .files tr { padding: .6rem 0; border-bottom: 1px solid var(--stone-3); }
+  .files td { border: 0; padding: .1rem 0; }
+}
+@media print {
+  .gauge, .mobile-nav { display: none; }
+  .layout { grid-template-columns: 1fr; }
+  .code pre { max-height: none; }
+}
+
+/* code must read as typed: no => or == ligatures */
+.path, .tree, .code code, .code .l, .depth, .m, .lines { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
+
+/* tabs: the manual's two pages */
+.tabs { position: absolute; top: 0; left: 0; right: 0; z-index: 6; display: flex; gap: .4rem; padding: 1rem clamp(1.25rem, 5vw, 4.5rem); }
+.tabs a { color: var(--bone); text-decoration: none; padding: .45rem .9rem; border: 1px solid transparent; border-radius: 3px; font-weight: 700; font-size: .95rem; background: rgba(20,16,12,.55); }
+.tabs a:hover { border-color: var(--rule); }
+.tabs a[aria-current="page"] { color: var(--pit); background: var(--lamp); }
+.hero { position: relative; padding-top: 5rem; }
+
+/* fact sheets */
+.facts { margin: .3rem 0 1rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: .6rem; max-width: 64rem; }
+.facts div { background: var(--stone-2); padding: .7rem .9rem; border-left: 2px solid var(--lamp); }
+.facts dt { font-size: .82rem; color: var(--bone-dim); }
+.facts dd { margin: .15rem 0 0; }
+.spec .files { max-width: 64rem; }
+/* fold-outs: how it works, and the code */
+.fold { max-width: 64rem; margin-top: .6rem; border: 1px solid var(--rule); background: var(--stone-2); }
+.fold > summary { cursor: pointer; list-style: none; padding: .7rem 1rem; font-weight: 700; display: flex; gap: .7rem; align-items: baseline; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::before { content: "+"; font-family: var(--mono); color: var(--lamp); width: 1ch; }
+.fold[open] > summary::before { content: "−"; }
+.fold > summary:hover { color: var(--lamp); }
+.fold > summary .path { font-weight: 400; }
+.fold-body { padding: 0 1rem 1rem; }
+.fold.src .fold-body { padding: 0 0 0; }
+.fold.src .code { margin: 0; border-width: 1px 0 0; }
+.fold.src .code + .code { margin-top: 0; }
+.steps { margin: .2rem 0 .8rem; padding-left: 1.4rem; max-width: var(--measure); }
+.steps li { margin-bottom: .45rem; }
+.steps li::marker { color: var(--lamp); font-family: var(--mono); font-size: .85em; }
+.fold h4 { font: 700 .88rem/1.3 var(--body); color: var(--bone-dim); margin: .9rem 0 .2rem; }
+.params td:first-child { width: 34%; padding-right: 1.2rem; }
+@media (max-width: 640px) { .params td:first-child { width: auto; } }</style>
+</head>
+<body>
+<nav class="tabs" aria-label="Secciones del manual"><a href="index.html">Código</a><a href="contexto.html" aria-current="page">Contexto del juego</a></nav>
+<header class="hero">
+  <div>
+    <h1>As Above, So Below: Descenso <i>Contexto del juego</i></h1>
+    <p>La historia, los niveles, los enemigos, la ficha técnica, los números clave y lo que hay que tener en cuenta antes de la defensa.</p>
+    <p class="how">Busca una palabra (por ejemplo <em>Reflejo</em>, <em>semilla</em> o <em>licencia</em>).</p>
+  </div>
+</header>
+<div class="layout">
+  <nav class="gauge" aria-label="Módulos"><label class="search"><span>Buscar</span><input type="search" class="q-input" placeholder="Reflejo, semilla, licencia…" autocomplete="off"></label><div class="rail"><span class="fill" aria-hidden="true"></span><ol id="gauge"></ol></div></nav>
+  <main>
+    <details class="mobile-nav" id="mnav">
+      <summary><span>Módulos</span><span class="cur" id="mcur"></span></summary>
+      <label class="search"><span>Buscar</span><input type="search" class="q-input" placeholder="Reflejo, semilla, licencia…" autocomplete="off"></label><ol id="mlist"></ol><div class="bar" aria-hidden="true"></div>
+    </details>
+    <p class="empty" id="empty" hidden>Nada coincide con esa búsqueda. Prueba con otra palabra.</p>
+    <section class="module" id="historia" data-title="La historia"><header><span class="depth">−0 m</span><h2>La historia</h2><p class="lede">Basado en el GDD «Así en la Tierra como en el Infierno» y en la película As Above, So Below (2014).</p></header><article class="spec" id="historia-1"><h3>Premisa</h3><p class="q">¿De qué trata el juego?</p><p class="a">Scarlett baja a las catacumbas de París para terminar la búsqueda de su padre: la Piedra Filosofal que Nicolas Flamel habría escondido bajo la ciudad. Cada nivel es más profundo y más irreal.</p><img class="shot" src="img/level0_UpperCatacombs.jpg" alt="Premisa" loading="lazy"></article><article class="spec" id="historia-2"><h3>El tema</h3><p class="q">¿Qué significa el título?</p><p class="a">«Lo que está abajo es como lo que está arriba». Bajar a las catacumbas es bajar a la propia culpa: cada personaje se encuentra con lo que más le pesa.</p><dl class="facts"><div><dt>Scarlett</dt><dd>no contestó la última llamada de su padre antes de que muriera</dd></div><div><dt>George</dt><dd>vio ahogarse a su hermano a los once años</dd></div><div><dt>Benji</dt><dd>el camarógrafo; su cámara se pierde en el pasaje estrecho</dd></div><div><dt>Flamel</dt><dd>alquimista del siglo XIV; sus notas guían el descenso</dd></div></dl></article><article class="spec" id="historia-3"><h3>El final</h3><p class="q">¿Qué es la Piedra Filosofal en el juego?</p><p class="a">No es oro: es perdón. Se gana aceptando la culpa frente a El Reflejo. «La Piedra no se encuentra: se acepta.»</p><img class="shot" src="img/level5_TheBottom.jpg" alt="El final" loading="lazy"></article><article class="spec" id="historia-4"><h3>Inscripciones reales</h3><p class="q">¿De dónde salen las frases en latín e italiano?</p><p class="a">V.I.T.R.I.O.L. es un acrónimo alquímico real («Visita el interior de la tierra y, rectificando, hallarás la piedra oculta»). «Lasciate ogne speranza» es la puerta del Infierno de Dante.</p></article></section><section class="module" id="niveles" data-title="Los seis niveles"><header><span class="depth">−12 m</span><h2>Los seis niveles</h2><p class="lede">Un descenso continuo de 6 niveles apilados cada 12 m. Cada uno tiene su zona del GDD, su misión y su amenaza.</p></header><article class="spec" id="niveles-1"><h3>Resumen</h3><p class="q">¿Qué hay en cada nivel?</p><p class="a">Cada nivel cambia el tipo de laberinto, la misión y lo que te caza.</p><table class="files"><thead><tr><th>Nivel</th><th>Misión</th><th>Amenaza</th><th>Lo distinto</th></tr></thead><tbody><tr><td>1. Catacumbas superiores</td><td>3 fragmentos del mapa y la llave del guardián</td><td>Errantes tras la 1.ª reja</td><td>tutorial; paredes de osario</td></tr><tr><td>2. Cámara de Flamel</td><td>4 ingredientes y el atanor</td><td>4 Errantes</td><td>puzzle alquímico; muchas velas</td></tr><tr><td>3. Pasaje estrecho</td><td>recuperar la cámara de Benji</td><td>el derrumbe que te persigue</td><td>todo es gateo; sin zombis</td></tr><tr><td>4. Galería inundada</td><td>girar 3 válvulas</td><td>Ahogados bajo el agua</td><td>chapotear hace ruido</td></tr><tr><td>5. Niveles infernales</td><td>contestar 3 teléfonos</td><td>Errantes y El Ardiente</td><td>más bucles para huir</td></tr><tr><td>6. El fondo</td><td>recuerdos, espejos y la Piedra</td><td>El Reflejo</td><td>jefe en 3 fases</td></tr></tbody></table></article><article class="spec" id="niveles-2"><h3>Cómo se avanza</h3><p class="q">¿Qué tiene que hacer el jugador en cada nivel?</p><p class="a">Explorar con la lámpara, cumplir la misión para abrir las rejas y bajar por la trampilla, que guarda el progreso.</p></article><article class="spec" id="niveles-3"><h3>Cómo se gana y se pierde</h3><p class="q">¿Cuándo termina la partida?</p><p class="a">Se gana aceptando la Piedra tras El Reflejo. Se pierde con cordura en 0, al ser atrapado por un zombi, El Ardiente o El Reflejo, o sepultado en el derrumbe.</p></article></section><section class="module" id="enemigos" data-title="Enemigos"><header><span class="depth">−24 m</span><h2>Enemigos</h2><p class="lede">Cada enemigo obliga a jugar distinto: esconderse, no hacer ruido o controlar la luz.</p></header><article class="spec" id="enemigos-1"><h3>Errante</h3><p class="q">¿Qué hace el zombi común?</p><p class="a">Patrulla los pasillos. Te ve a 14 m si llevas la lámpara encendida y a 5 m a oscuras; te oye al correr. Persigue a 2.7 m/s.</p><img class="shot" src="img/errante.jpg" alt="Errante" loading="lazy"></article><article class="spec" id="enemigos-2"><h3>Ahogado</h3><p class="q">¿Qué pasa en la galería inundada?</p><p class="a">Duerme bajo el agua y emerge si chapoteas cerca o pasas a menos de 3.5 m viéndolo.</p></article><article class="spec" id="enemigos-3"><h3>El Ardiente</h3><p class="q">¿Por qué es diferente?</p><p class="a">Fuego frío que ve en la oscuridad. Si lo alumbras de frente se aturde, pero si lo mantienes en la luz 1.5 s te apaga la lámpara.</p><img class="shot" src="img/ardiente.jpg" alt="El Ardiente" loading="lazy"></article><article class="spec" id="enemigos-4"><h3>Los Colgados</h3><p class="q">¿Qué son las figuras colgadas?</p><p class="a">Cuerpos colgados del techo que alternan entre quietos e inquietos. Si pasas cerca mientras se agitan, te atrapan unos segundos y te quitan 30 % de cordura. Truco: cruzar cuando están quietos. Uno cuida la llave del nivel 1.</p><img class="shot" src="img/colgado.jpg" alt="Los Colgados" loading="lazy"></article><article class="spec" id="enemigos-5"><h3>El Reflejo</h3><p class="q">¿Cómo es el jefe final?</p><p class="a">No se mata, se resuelve. Fase 1: ordenar tres recuerdos de la noche en que murió el padre. Fase 2: te caza y te apaga la luz; confesarte en tres espejos lo aleja. Fase 3: se detiene y aceptas la Piedra.</p><img class="shot" src="img/reflejo.jpg" alt="El Reflejo" loading="lazy"></article></section><section class="module" id="ficha" data-title="Ficha técnica"><header><span class="depth">−36 m</span><h2>Ficha técnica</h2><p class="lede">Con qué está hecho y qué se entrega.</p></header><article class="spec" id="ficha-1"><h3>Motor y paquetes</h3><p class="q">¿Con qué versión de Unity está hecho?</p><p class="a">Unity 6 (6000.6.8f1) con Universal Render Pipeline.</p><dl class="facts"><div><dt>Motor</dt><dd>Unity 6000.6.8f1</dd></div><div><dt>Render</dt><dd>URP 17.6.0 con post-procesado (Volume)</dd></div><div><dt>IA</dt><dd>AI Navigation 2.0.16 (NavMesh en tiempo de ejecución)</dd></div><div><dt>Entrada</dt><dd>Input System 1.20.1 activo junto al Input Manager clásico; el código usa la clase Input</dd></div><div><dt>Lenguaje</dt><dd>C# (.NET Standard 2.1)</dd></div><div><dt>Plataforma</dt><dd>Windows 64 bits</dd></div></dl></article><article class="spec" id="ficha-2"><h3>Tamaño del proyecto</h3><p class="q">¿Cuánto código tiene?</p><p class="a">76 scripts y unos 9,900 líneas de C#, una sola escena y 6 niveles generados.</p><dl class="facts"><div><dt>Scripts</dt><dd>76 archivos .cs (juego + editor)</dd></div><div><dt>Líneas</dt><dd>≈ 9,900</dd></div><div><dt>Escenas</dt><dd>1 (Catacombs.unity)</dd></div><div><dt>Ejecutable</dt><dd>≈ 240 MB (Build/Windows)</dd></div><div><dt>Pruebas</dt><dd>más de 95 comprobaciones en la prueba de humo</dd></div></dl></article><article class="spec" id="ficha-3"><h3>Entregables</h3><p class="q">¿Qué se entrega?</p><p class="a">El ejecutable en GitHub Releases, el repositorio con el código, la presentación de apoyo y este manual.</p><dl class="facts"><div><dt>Juego</dt><dd>github.com/Cambar-Solutions/CatacombsDescent/releases</dd></div><div><dt>Código</dt><dd>github.com/Cambar-Solutions/CatacombsDescent</dd></div><div><dt>Presentación</dt><dd>docs/Presentacion_Defensa.pptx</dd></div><div><dt>Manual</dt><dd>docs/manual/</dd></div></dl></article></section><section class="module" id="numeros" data-title="Números clave"><header><span class="depth">−48 m</span><h2>Números clave</h2><p class="lede">Los valores que más preguntan, con el archivo donde se cambian.</p></header><article class="spec" id="numeros-1"><h3>Mundo</h3><p class="q">¿Qué medidas tiene el mapa?</p><p class="a">Las medidas salen de CatacombsBuilder y LevelGenerator.</p><table class="files"><thead><tr><th>Valor</th><th>Cantidad</th><th>Archivo</th></tr></thead><tbody><tr><td>Celda</td><td>2 × 2 m</td><td>CatacombsBuilder.cs (cellSize)</td></tr><tr><td>Techo</td><td>2.6 m, baja a 1.9 m con la profundidad</td><td>CatacombsBuilder.cs</td></tr><tr><td>Gateo y nichos</td><td>1.1 m de techo</td><td>CatacombsBuilder.cs (crawlHeight)</td></tr><tr><td>Entre niveles</td><td>12 m</td><td>CatacombsBuilder.cs (levelDrop)</td></tr><tr><td>Agua</td><td>45 cm bajo el suelo</td><td>CatacombsBuilder.cs (floodDepth)</td></tr><tr><td>Laberinto</td><td>35 celdas por lado (19 y 39 en niveles 3 y 5)</td><td>LevelGenerator.cs</td></tr><tr><td>Semilla</td><td>1337</td><td>CatacombsBuilder.cs (seed)</td></tr><tr><td>Nichos</td><td>≈ 36 en total</td><td>LevelGenerator.cs, MazeCarver.cs</td></tr></tbody></table></article><article class="spec" id="numeros-2"><h3>Jugador</h3><p class="q">¿Cuánto duran los recursos?</p><p class="a">Valores de la lámpara, la cordura y el aliento.</p><table class="files"><thead><tr><th>Valor</th><th>Cantidad</th><th>Archivo</th></tr></thead><tbody><tr><td>Aceite</td><td>≈ 5 min por tanque</td><td>OilLamp.cs (drainPerSecond)</td></tr><tr><td>Barril</td><td>+50 % de aceite, 2 usos</td><td>OilBarrel.cs</td></tr><tr><td>Cordura</td><td>≈ 45 s de oscuridad total la agotan</td><td>SanitySystem.cs</td></tr><tr><td>Aliento</td><td>se recupera al 35 % para volver a correr</td><td>Stamina.cs</td></tr><tr><td>Lámpara</td><td>spot de 68°, 22 m</td><td>CatacombsSceneGenerator.cs</td></tr><tr><td>Minimapa</td><td>radio de 9 m</td><td>Minimap.cs (viewRadius)</td></tr></tbody></table></article><article class="spec" id="numeros-3"><h3>Zombis</h3><p class="q">¿Qué tan peligrosos son?</p><p class="a">Valores de Zombie, NavMeshBaker y ZombieDirector.</p><table class="files"><thead><tr><th>Valor</th><th>Cantidad</th><th>Archivo</th></tr></thead><tbody><tr><td>Velocidad</td><td>0.8 patrulla · 1.4 investiga · 2.7 persigue (m/s)</td><td>Zombie.cs</td></tr><tr><td>Vista</td><td>14 m con luz · 5 m a oscuras · 1.5 m agachado; cono de 140°</td><td>Zombie.cs</td></tr><tr><td>Te atrapa a</td><td>1.25 m</td><td>Zombie.cs (catchDistance)</td></tr><tr><td>Te pierde</td><td>tras 2.5 s sin verte; busca 7 s</td><td>Zombie.cs</td></tr><tr><td>Agente</td><td>1.6 m de alto, 0.32 m de radio</td><td>NavMeshBaker.cs</td></tr><tr><td>Cantidad</td><td>14 Explorador · 20 Normal · 26 Descenso</td><td>ZombieDirector.cs</td></tr></tbody></table></article></section><section class="module" id="tener-en-cuenta" data-title="A tomar en cuenta"><header><span class="depth">−60 m</span><h2>A tomar en cuenta</h2><p class="lede">Decisiones de diseño, reglas del proyecto y límites conocidos. Mejor saberlos antes de que los pregunten.</p></header><article class="spec" id="tener-en-cuenta-1"><h3>Los zombis no están en el repositorio</h3><p class="q">Si clono el proyecto, ¿por qué no veo zombis?</p><p class="a">Son de la Asset Store y su licencia no permite publicarlos en un repositorio público. Están en .gitignore y solo van dentro del ejecutable. Sin ellos el juego usa figuras de respaldo; se reimportan con tools/import-store-assets.ps1.</p></article><article class="spec" id="tener-en-cuenta-2"><h3>La escena se genera</h3><p class="q">¿Puedo editar la escena a mano?</p><p class="a">No conviene: tools\unity.ps1 scene la vuelve a crear desde CatacombsSceneGenerator y se pierde lo hecho a mano. Los cambios van en el código.</p></article><article class="spec" id="tener-en-cuenta-3"><h3>Un MonoBehaviour por archivo</h3><p class="q">¿Por qué cada clase está en su propio archivo?</p><p class="a">Unity solo serializa un componente si el archivo se llama igual que la clase. Romper la regla hizo que el .exe fallara con «level0 is corrupted».</p></article><article class="spec" id="tener-en-cuenta-4"><h3>Mismo mapa siempre</h3><p class="q">¿El mapa cambia cada partida?</p><p class="a">No: la semilla es fija (1337) para que el juego sea igual en cada prueba y en la defensa. Cambiar la semilla genera un mapa nuevo y válido.</p></article><article class="spec" id="tener-en-cuenta-5"><h3>Solo piensa el nivel actual</h3><p class="q">¿Cómo rinde con 20 zombis?</p><p class="a">Solo los zombis del nivel donde estás se mueven y revisan su vista (cada 0.15 s). Además cada nivel es una malla por pieza, lo que reduce las llamadas de dibujo.</p></article><article class="spec" id="tener-en-cuenta-6"><h3>Unity Hub y licencia</h3><p class="q">¿Por qué fallan los comandos de Unity a veces?</p><p class="a">Unity en consola pide la licencia al Hub: tiene que estar abierto y con la licencia Personal activa; si no, sale el error 198.</p></article><article class="spec" id="tener-en-cuenta-7"><h3>Límites conocidos</h3><p class="q">¿Qué no tiene el juego?</p><p class="a">Solo hay build para Windows; no se probó con control (gamepad); el guardado es por nivel, no a mitad de nivel; los menús usan IMGUI, que es simple pero no tiene animaciones de interfaz.</p></article><article class="spec" id="tener-en-cuenta-8"><h3>ATAJOS para la demo</h3><p class="q">¿Cómo mostramos todo sin jugar una hora?</p><p class="a">Menú principal → ATAJOS → nivel. En pausa, SALTAR NIVEL. Usa una ranura oculta y no toca las partidas guardadas.</p></article></section><section class="module" id="ejecutar" data-title="Cómo ejecutarlo"><header><span class="depth">−72 m</span><h2>Cómo ejecutarlo</h2><p class="lede">Para jugar basta el ejecutable; para trabajar en el proyecto, Unity 6 y los comandos de tools.</p></header><article class="spec" id="ejecutar-1"><h3>Jugar</h3><p class="q">¿Cómo lo abro?</p><p class="a">Descarga el zip del último release, descomprímelo y abre CatacombsDescent.exe. No necesita instalación.</p></article><article class="spec" id="ejecutar-2"><h3>Abrir el proyecto</h3><p class="q">¿Cómo lo abro en Unity?</p><p class="a">Unity Hub → Add → carpeta CatacombsDescent, con la versión 6000.6.8f1. Para los zombis, importa los paquetes de la Asset Store con tools/import-store-assets.ps1.</p></article><article class="spec" id="ejecutar-3"><h3>Comandos</h3><p class="q">¿Qué comandos hay?</p><p class="a">Todos están en tools/ y se corren desde PowerShell en la carpeta del proyecto.</p><table class="files"><thead><tr><th>Comando</th><th>Para qué</th></tr></thead><tbody><tr><td>tools\unity.ps1 check</td><td>compilar en segundos</td></tr><tr><td>tools\unity.ps1 scene</td><td>regenerar escena, materiales y prefabs</td></tr><tr><td>tools\unity.ps1 smoke</td><td>prueba de humo completa</td></tr><tr><td>tools\unity.ps1 shots</td><td>capturas en Logs/shots</td></tr><tr><td>tools\gencheck.ps1</td><td>validar laberintos</td></tr><tr><td>python tools\make-manual.py</td><td>regenerar este manual</td></tr><tr><td>python tools\make-presentation.py</td><td>regenerar la presentación</td></tr></tbody></table></article></section>
+  </main>
+</div>
+<footer>As Above, So Below: Descenso. Cambar Solutions. Unity 6 con URP. Generado con tools/make-manual.py desde el código del repositorio:
+<a href="https://github.com/Cambar-Solutions/CatacombsDescent">github.com/Cambar-Solutions/CatacombsDescent</a></footer>
+<script>// Navs built from the modules; the stop you are reading lights up; search filters pieces.
+const modules = [...document.querySelectorAll(".module")];
+const gauge = document.getElementById("gauge");
+const mlist = document.getElementById("mlist");
+const mcur = document.getElementById("mcur");
+const mnav = document.getElementById("mnav");
+const empty = document.getElementById("empty");
+const links = [];
+const navItems = [];
+for (const m of modules) {
+  const depth = m.querySelector(".depth").textContent;
+  const make = () => {
+    const li = document.createElement("li");
+    li.innerHTML = `<a href="#${m.id}"><span class="m">${depth}</span><span>${m.dataset.title}</span></a>`;
+    return li;
+  };
+  const g = make(); gauge.appendChild(g); links.push(g.firstChild);
+  const ml = make(); mlist.appendChild(ml);
+  ml.firstChild.addEventListener("click", () => { mnav.open = false; });
+  navItems.push([g, ml]);
+}
+
+const root = document.documentElement;
+function update() {
+  const line = window.innerHeight * 0.35;
+  let cur = 0;
+  modules.forEach((m, i) => { if (!m.hidden && m.getBoundingClientRect().top <= line) cur = i; });
+  links.forEach((a, i) => {
+    a.classList.toggle("here", i === cur);
+    a.classList.toggle("passed", i < cur);
+    if (i === cur) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current");
+  });
+  const max = root.scrollHeight - window.innerHeight;
+  root.style.setProperty("--depth", (max > 0 ? Math.min(100, window.scrollY / max * 100) : 0).toFixed(1) + "%");
+  mcur.textContent = modules[cur].dataset.title;
+}
+document.addEventListener("scroll", update, { passive: true });
+window.addEventListener("resize", update);
+
+// Search: matches the question, answer, title, file names and code of each piece.
+const norm = s => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+const specs = [...document.querySelectorAll(".spec")].map(el => ({ el, text: norm(el.textContent) }));
+const inputs = [...document.querySelectorAll(".q-input")];
+function filter(q) {
+  const words = norm(q).split(/\s+/).filter(Boolean);
+  let any = false;
+  for (const s of specs) {
+    const ok = words.every(w => s.text.includes(w));
+    s.el.classList.toggle("off", !ok);
+    any ||= ok;
+  }
+  modules.forEach((m, i) => {
+    const visible = !words.length || m.querySelector(".spec:not(.off)") !== null;
+    m.hidden = !visible;
+    navItems[i].forEach(li => li.classList.toggle("off", !visible));
+    const ov = m.querySelector(".overview");
+    if (ov) ov.hidden = words.length > 0;
+  });
+  empty.hidden = any || !words.length;
+  update();
+}
+inputs.forEach(inp => inp.addEventListener("input", () => {
+  inputs.forEach(o => { if (o !== inp) o.value = inp.value; });
+  filter(inp.value);
+}));
+update();
+</script>
+</body>
+</html>
