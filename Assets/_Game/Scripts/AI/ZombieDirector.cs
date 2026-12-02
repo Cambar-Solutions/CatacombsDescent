@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 using CatacombsDescent.Generation;
 
@@ -22,17 +22,19 @@ namespace CatacombsDescent
                 switch (lv.Zone)
                 {
                     case ZoneKind.UpperCatacombs:
-                        Spawn(builder, lv, i, ZombieKind.Errante, Mathf.Max(1, 1 + extra), zone: last);
+                        // Zone 0 stays empty (tutorial); the dead wait behind the first gate.
+                        for (int z = 1; z <= last; z++)
+                            Spawn(builder, lv, i, ZombieKind.Errante, Mathf.Max(1, 2 + extra), zone: z);
                         break;
                     case ZoneKind.FlamelChamber:
-                        Spawn(builder, lv, i, ZombieKind.Errante, 2 + extra, zone: 0);
+                        Spawn(builder, lv, i, ZombieKind.Errante, 4 + extra, zone: 0);
                         break;
                     case ZoneKind.FloodedGallery:
-                        Spawn(builder, lv, i, ZombieKind.Ahogado, Mathf.Max(2, 3 + extra), zone: -1, water: true);
-                        Spawn(builder, lv, i, ZombieKind.Errante, 1 + extra, zone: last);
+                        Spawn(builder, lv, i, ZombieKind.Ahogado, Mathf.Max(2, 4 + extra), zone: -1, water: true);
+                        Spawn(builder, lv, i, ZombieKind.Errante, 2 + extra, zone: -1);
                         break;
                     case ZoneKind.InfernalLevels:
-                        Spawn(builder, lv, i, ZombieKind.Errante, 2 + extra, zone: 0);
+                        Spawn(builder, lv, i, ZombieKind.Errante, 5 + extra, zone: -1);
                         Spawn(builder, lv, i, ZombieKind.Ardiente, 1, zone: 0);
                         break;
                     // NarrowPassage: crawl tunnels the dead cannot enter (the cave-in is the threat).
@@ -64,7 +66,7 @@ namespace CatacombsDescent
             {
                 var c = cells[rng.Next(cells.Count)];
                 bool spaced = true;
-                foreach (var p in placed) if (Mathf.Abs(p.x - c.x) + Mathf.Abs(p.y - c.y) < 8) spaced = false;
+                foreach (var p in placed) if (Mathf.Abs(p.x - c.x) + Mathf.Abs(p.y - c.y) < 6) spaced = false;
                 if (!spaced) continue;
                 if (Zombie.Create(builder, lv, index, c, kind) != null) placed.Add(c);
             }

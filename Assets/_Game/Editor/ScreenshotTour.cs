@@ -1,4 +1,4 @@
-#if UNITY_EDITOR
+﻿#if UNITY_EDITOR
 using System.Collections;
 using System.IO;
 using UnityEditor;
@@ -137,7 +137,7 @@ namespace CatacombsDescent.EditorTools
             foreach (var (target, shot) in new (Component, string)[]
             {
                 (Object.FindAnyObjectByType<MissionItem>(), "m_item"),
-                (Object.FindAnyObjectByType<WallCarving>(), "m_carving"),
+                (Object.FindAnyObjectByType<Athanor>(), "m_athanor"),
                 (Object.FindAnyObjectByType<Valve>(), "m_valve"),
                 (Object.FindAnyObjectByType<Telephone>(), "m_phone"),
                 (Object.FindAnyObjectByType<OilBarrel>(), "p_barrel"),
@@ -157,6 +157,14 @@ namespace CatacombsDescent.EditorTools
                 LookAt(player, cam, tp);
                 yield return Wait(1f);
                 Capture(cam, shot);
+                if (target is Athanor ath)
+                {
+                    // Same view after the Great Work: the fire burning red.
+                    for (int s = 0; s < Athanor.Stages.Length; s++) ath.Fill(s);
+                    for (int s = 0; s < Athanor.Stages.Length; s++) ath.Pour(ath.VesselFor(s));
+                    yield return Wait(1f);
+                    Capture(cam, "m_athanor_lit");
+                }
             }
 
             // Scares, captured at their peak.

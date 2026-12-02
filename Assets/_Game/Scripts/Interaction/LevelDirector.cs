@@ -352,10 +352,11 @@ namespace CatacombsDescent
                     break;
 
                 case ZoneKind.FlamelChamber:
-                    list.Add(new NoteData("Nota de Flamel — El espejo",
+                    list.Add(new NoteData("Nota de Flamel — La Gran Obra",
                         "\"Lo que está abajo es como lo que está arriba, y lo que está arriba es como lo que está abajo.\"\n\n" +
-                        "Pero el agua quieta no copia: refleja. Lo que en el techo va primero, en el suelo va último.\n\n" +
-                        "Mira los símbolos grabados sobre los discos de piedra y gíralos para que el suelo devuelva el cielo invertido. Solo entonces se abrirá el camino hacia abajo."));
+                        "Escondí los cuatro ingredientes en los rincones del laberinto. El atanor solo arde si la Obra sigue su orden: " +
+                        "primero la noche (Nigredo), luego la pureza (Albedo), después el oro (Citrinitas) y al final la sangre (Rubedo).\n\n" +
+                        "Quien los eche al fuego en otro orden despertará a los que duermen aquí abajo."));
                     break;
 
                 case ZoneKind.NarrowPassage:

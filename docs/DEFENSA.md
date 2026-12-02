@@ -58,7 +58,8 @@ Estados: **Patrulla → Investiga → Persigue → Busca → Patrulla** (GDD §2
 
 - `Missions.cs`: cada nivel tiene una lista ordenada de `Objective` (texto, cuántos necesita, cuántos lleva).
 - `MissionDirector.cs` define qué pide cada nivel, coloca los objetos en **callejones sin salida de la zona correcta** y se suscribe al evento `Completed` para **abrir la reja** correspondiente. La trampilla se abre cuando solo queda "baja por la trampilla".
-- Los objetos (`MissionItem`, `Valve`, `Telephone`, `WallCarving`) heredan de `Interactable`; `PlayerInteractor` lanza un raycast desde la cámara y, al pulsar E, llama a `Interact()`.
+- Los objetos (`MissionItem`, `Valve`, `Telephone`, `AthanorVessel`) heredan de `Interactable`; `PlayerInteractor` lanza un raycast desde la cámara y, al pulsar E, llama a `Interact()`.
+- **Puzzle del atanor (nivel 2, `Interaction/Athanor.cs`):** 4 ingredientes escondidos en callejones sin salida llenan 4 vasijas junto al horno. Hay que echarlos en el orden de la Gran Obra de Flamel: negro (Nigredo), blanco (Albedo), amarillo (Citrinitas) y rojo (Rubedo). La inscripción del horno y la nota de Flamel dan el orden. Si aciertas, la llama toma ese color. Si fallas, el horno revienta: apaga la lámpara, baja la cordura, emite un ruido de 30 m (`Noise.Emit`) que atrae a los zombis y la secuencia vuelve a empezar. Las vasijas están en orden aleatorio para que su posición no sea pista.
 - El diario (`Journal.cs`, Tab) y el HUD de objetivo (`ObjectiveHud.cs`) leen esas listas.
 
 ---

@@ -26,7 +26,7 @@ Seis niveles en descenso. Cada uno es un **laberinto** dividido en zonas por **r
 | Nivel | Misión |
 |---|---|
 | 1. Catacumbas superiores | El túnel de entrada se derrumba. Reúne los 3 fragmentos del mapa de Papillon y la llave del guardián del osario (cuidada por un Colgado). Tutorial. |
-| 2. La Cámara de Flamel | Encuentra los 4 grabados alquímicos: cada uno revela un símbolo en el techo. Gira los discos para que el suelo refleje el techo invertido. |
+| 2. La Cámara de Flamel | Reúne 4 ingredientes alquímicos y échalos al atanor en el orden de la Gran Obra (negro, blanco, amarillo, rojo). Si te equivocas, el horno revienta, te apaga la lámpara y atrae a los zombis. |
 | 3. El pasaje estrecho | Recupera la cámara de Benji. Al tomarla, el túnel se derrumba detrás de ti: gatea hasta la salida antes de que te sepulte. |
 | 4. La galería inundada | Gira las 3 válvulas para bajar el agua negra y abrir la compuerta. Los ahogados duermen bajo el agua. |
 | 5. Los niveles infernales | Un teléfono suena. Sigue el sonido y contesta los 3: las llamadas que Scarlett nunca atendió. El Ardiente caza aquí. |

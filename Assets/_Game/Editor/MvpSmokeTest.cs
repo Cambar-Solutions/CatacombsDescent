@@ -192,19 +192,25 @@ namespace CatacombsDescent.EditorTools
                 Check(hatch0 != null && !hatch0.locked, "hatch unlocks once only the descent is left");
                 Check(Journal.Instance.Items.Count >= 4, "mission items listed in the diary");
 
-                var puzzle = Object.FindAnyObjectByType<AlchemyPuzzle>();
-                Check(puzzle != null, "AlchemyPuzzle present");
-                var carvings = Object.FindObjectsByType<WallCarving>(FindObjectsSortMode.None);
-                Check(carvings.Length == 4, $"4 wall carvings in the Flamel labyrinth (got {carvings.Length})");
-                if (puzzle != null)
+                var athanor = Object.FindAnyObjectByType<Athanor>();
+                Check(athanor != null, "Flamel athanor present");
+                int flasks = 0;
+                foreach (var it in Object.FindObjectsByType<MissionItem>(FindObjectsSortMode.None))
+                    foreach (var st in Athanor.Stages) if (it.itemName == st.ingredient) flasks++;
+                Check(flasks == 4, $"4 ingredients hidden in the Flamel labyrinth (got {flasks})");
+                if (athanor != null)
                 {
-                    Check(!puzzle.Solved, "puzzle starts unsolved");
-                    foreach (var d in Object.FindObjectsByType<SymbolDial>(FindObjectsSortMode.None))
-                        d.SetValue(puzzle.TargetFor(d.index));
-                    puzzle.OnDialChanged();
+                    Check(!athanor.Solved, "athanor starts cold");
+                    for (int s = 0; s < 4; s++) athanor.Fill(s);
+                    var lampA = Object.FindAnyObjectByType<OilLamp>();
+                    athanor.Pour(athanor.VesselFor(2)); // azufre first: wrong
+                    Check(athanor.Next == 0 && lampA != null && lampA.IsSnuffed, "a wrong ingredient bursts the athanor and snuffs the lamp");
+                    float wait = Time.realtimeSinceStartup + 6.3f; // burst cooldown and the snuffed lamp
+                    while (Time.realtimeSinceStartup < wait) yield return null;
+                    for (int s = 0; s < 4; s++) athanor.Pour(athanor.VesselFor(s));
                     var m1 = Missions.For(1);
-                    Check(puzzle.Solved && m1.Objectives[1].Done, "mirrored dials solve the puzzle objective");
-                    Check(m1.Current == m1.Objectives[0], "Flamel hatch still waits for the carvings");
+                    Check(athanor.Solved && m1.Objectives[1].Done, "the Great Work in order lights the athanor");
+                    Check(m1.Current == m1.Objectives[0], "Flamel hatch still waits for the ingredients");
                 }
                 Check(Object.FindObjectsByType<Valve>(FindObjectsSortMode.None).Length == 3, "3 valves in the flooded gallery");
                 Check(Object.FindObjectsByType<Telephone>(FindObjectsSortMode.None).Length == 3, "3 telephones in the infernal levels");
@@ -351,6 +357,12 @@ namespace CatacombsDescent.EditorTools
                     Check(ZCount(0, ZombieKind.Errante) >= 1 && ZCount(1, ZombieKind.Errante) >= 1, "errantes on levels 1 and 2");
                     Check(ZCount(3, ZombieKind.Ahogado) >= 2 && ZCount(4, ZombieKind.Ardiente) == 1, "ahogados in the gallery, El Ardiente in the infernal levels");
                     Check(ZCount(2, ZombieKind.Errante) == 0, "no zombies in the crawl tunnels");
+                var perLevel = new int[builder.Levels.Count];
+                foreach (var z in zs) perLevel[z.levelIndex]++;
+                Check(zs.Length >= 12, $"the catacombs are crowded (zombies={zs.Length}: {string.Join(",", perLevel)})");
+                int nicheCells = 0;
+                foreach (var lvr in builder.Levels) nicheCells += lvr.Result.Niches.Count;
+                Check(nicheCells >= 25, $"plenty of niches to hide in (niches={nicheCells})");
                     Zombie zt = null;
                     foreach (var z in zs) if (z.levelIndex == 1 && z.kind == ZombieKind.Errante) { zt = z; break; }
                     var lv1 = builder.Levels[1];

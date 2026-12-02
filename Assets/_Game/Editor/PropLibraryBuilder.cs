@@ -25,6 +25,7 @@ namespace CatacombsDescent.EditorTools
             ("brass_candleholders", 0f),
             ("rock_07", 0.45f),
             ("wooden_crate_01", 0.6f),
+            ("ceramic_pot", 0.22f),
         };
 
         // Materials made in this run: pieces of one model share a slot, and

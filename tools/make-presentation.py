@@ -372,7 +372,7 @@ level_info = [
     ("UpperCatacombs", "level0_UpperCatacombs", "1. Catacumbas superiores",
      ["3 fragmentos del mapa de Papillon", "Llave del guardián del osario", "Pared de osario, Colgado en la entrada"]),
     ("FlamelChamber", "level1_FlamelChamber", "2. La Cámara de Flamel",
-     ["4 grabados alquímicos en los muros", "Puzzle del espejo: girar los discos", "Muchas velas y columnas"]),
+     ["4 ingredientes de la Gran Obra", "Puzzle del atanor: negro, blanco, oro, sangre", "Fallar revienta el horno y atrae zombis"]),
     ("NarrowPassage", "level2_NarrowPassage", "3. El pasaje estrecho",
      ["Recuperar la cámara de Benji", "Al tomarla, el túnel se derrumba detrás", "Gateo contrarreloj"]),
     ("FloodedGallery", "level3_FloodedGallery", "4. La galería inundada",
@@ -393,6 +393,19 @@ for i in range(0, 6, 2):
         text(s, name, x, Inches(4.7), Inches(6), Inches(0.5), 20, GOLD, bold=True)
         bullets(s, items, x, Inches(5.25), Inches(6), Inches(2), size=15)
 
+s = new_slide("4 · Mapa y niveles")
+title(s, "Puzzle del nivel 2: el atanor de Flamel", "Interaction/Athanor.cs · Interaction/AthanorVessel.cs")
+bullets(s, [
+    "**Idea: **la Gran Obra de la alquimia tiene 4 etapas por color: Nigredo (negro), Albedo (blanco), Citrinitas (amarillo) y Rubedo (rojo).",
+    "**Ingredientes: **hueso calcinado, sal de lágrimas, azufre y cinabrio, escondidos en callejones sin salida del laberinto.",
+    "**Vasijas: **cada ingrediente encontrado llena su vasija junto al horno; están en orden aleatorio para que la posición no sea pista.",
+    "**Pista: **la inscripción \u201cDel negro nace el blanco, del blanco el oro, del oro la sangre\u201d y la nota de Flamel.",
+    "**Acierto: **la llama toma el color de la etapa. Con las 4, la trampilla se abre.",
+    "**Error: **el horno revienta, apaga la lámpara 6 s, baja la cordura y hace un ruido de 30 m que atrae a los zombis.",
+], Inches(0.6), Inches(2.0), Inches(6.4), Inches(5), size=15)
+picture(s, shot("m_athanor"), Inches(7.3), Inches(1.9), Inches(5.6), Inches(2.3), "Antes: brasas y vasijas")
+picture(s, shot("m_athanor_lit"), Inches(7.3), Inches(4.6), Inches(5.6), Inches(2.3), "Después: Rubedo, el atanor arde en rojo")
+
 # ---------------------------------------------------------------- 5. Funcionalidades
 s = new_slide("5 · Funcionalidades")
 title(s, "Jugador y recursos")
@@ -405,6 +418,7 @@ table(s, [
     ["Cordura", "Baja en la oscuridad y con sustos; Volume de URP: viñeta, grano, distorsión", "SanitySystem.cs, SanityEffects.cs"],
     ["Minimapa", "Circular, gira con el jugador, radio corto, solo lo explorado (M)", "Minimap.cs"],
     ["Diario", "Tab: objetivos, objetos y notas encontradas", "Journal.cs"],
+    ["Esconderse", "36 nichos de techo bajo: los zombis no entran ni te ven ahí", "MazeCarver.cs, Zombie.cs"],
 ], Inches(0.5), Inches(1.7), Inches(12.3), col_w=[2.2, 7.1, 3.0], size=13, row_h=Inches(0.55))
 
 s = new_slide("5 · Funcionalidades")
@@ -435,6 +449,7 @@ bullets(s, [
     "**Oído: **Noise.Emit(posición, radio) al correr, chapotear, abrir rejas o usar el barril.",
     "**Movimiento: **NavMeshAgent sobre un NavMesh horneado al iniciar (los niveles no existen en el editor).",
     "**Tipos: **Errante (patrulla), Ahogado (bajo el agua) y El Ardiente (apaga tu luz si lo alumbras).",
+    "**Cantidad: **20 zombis en Normal (14 en Explorador, 26 en Descenso); la zona inicial del nivel 1 queda libre como tutorial.",
     "**Muerte: **DeathSequence gira la cámara hacia el zombi, sacude y pone la pantalla roja.",
 ], Inches(0.6), Inches(3.0), Inches(7.4), Inches(4.3), size=15)
 picture(s, shot("ardiente"), Inches(8.3), Inches(2.95), Inches(4.6), Inches(1.75), "El Ardiente")

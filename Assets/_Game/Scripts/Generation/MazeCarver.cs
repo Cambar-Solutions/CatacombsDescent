@@ -156,8 +156,10 @@ namespace CatacombsDescent.Generation
             }
 
             // --- 6. Niches: some dead-end tips get a low ceiling, an alcove to hide in.
+            // A reserve of dead ends stays free for mission props.
+            const int ReservedDeadEnds = 8;
             r.Niches = new List<Vector2Int>();
-            for (int n = 0; n < o.Niches && r.DeadEnds.Count > 0; n++)
+            for (int n = 0; n < o.Niches && r.DeadEnds.Count > ReservedDeadEnds; n++)
             {
                 int i = rng.Range(0, r.DeadEnds.Count);
                 var c = r.DeadEnds[i];

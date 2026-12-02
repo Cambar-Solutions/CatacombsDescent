@@ -9,6 +9,7 @@
     { "name": "wine_barrel_01",      "use": "old wooden oil barrel: refills the lamp" },
     { "name": "brass_candleholders", "use": "candles on the floor" },
     { "name": "rock_07",             "use": "fallen rubble" },
-    { "name": "wooden_crate_01",     "use": "abandoned expedition gear" }
+    { "name": "wooden_crate_01",     "use": "abandoned expedition gear" },
+    { "name": "ceramic_pot",         "use": "vessels of the Great Work beside the athanor" }
   ]
 }

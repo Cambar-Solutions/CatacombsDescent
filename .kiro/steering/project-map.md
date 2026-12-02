@@ -25,7 +25,7 @@ Todo en `Assets/_Game/`. Namespace `CatacombsDescent`. Sin assets externos salvo
 | Mensajes en pantalla / fundido / corrutinas persistentes | `Interaction/HudMessage.cs` |
 | Inventario/notas (Tab) | `Interaction/Journal.cs` |
 | Bajar de nivel + checkpoint | `Interaction/DescentHatch.cs` |
-| Puzzle Flamel | `Interaction/AlchemyPuzzle.cs` |
+| Puzzle Flamel (atanor, ingredientes de la Gran Obra) | `Interaction/Athanor.cs`, `Interaction/AthanorVessel.cs`; ingredientes = `MissionItem.Look.Ingredient` |
 | Personajes de la Asset Store (zombis), pose de ahorcado, animador | `Scripts/Characters/CharacterLibrary.cs` (`CharacterLibrary.Spawn`), `HangedPose.cs`, `ZombieAnimDriver.cs`; se arma con `Editor/CharacterLibraryBuilder.cs`. Paquetes fuera de git: `tools/import-store-assets.ps1` |
 | Zombis (Errante, Ahogado, El Ardiente), NavMesh, ruido, cámara de muerte | `AI/Zombie.cs`, `AI/ZombieDirector.cs` (cuántos y dónde), `AI/NavMeshBaker.cs`, `AI/Noise.cs` (`Noise.Emit`), `AI/DeathSequence.cs` |
 | Colgados / Reflejo (jefe) | `Systems/HangedOne.cs`, `Systems/ReflectionBoss.cs` |

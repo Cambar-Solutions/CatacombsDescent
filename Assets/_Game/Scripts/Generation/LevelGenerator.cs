@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 
 namespace CatacombsDescent.Generation
@@ -70,15 +70,15 @@ namespace CatacombsDescent.Generation
             switch (zone)
             {
                 case ZoneKind.UpperCatacombs:
-                    return (35, new MazeOptions { Gates = 2, Straightness = 0.55f, LoopChance = 0.06f, Rooms = 3, RoomRadius = 1, Niches = 6, Corridor = Cell.Floor });
+                    return (35, new MazeOptions { Gates = 2, Straightness = 0.55f, LoopChance = 0.06f, Rooms = 3, RoomRadius = 1, Niches = 14, Corridor = Cell.Floor });
                 case ZoneKind.FlamelChamber:
-                    return (35, new MazeOptions { Gates = 0, Straightness = 0.6f, LoopChance = 0.08f, Rooms = 4, RoomRadius = 1, ExitRoomRadius = 2, Niches = 5, Corridor = Cell.Floor });
+                    return (35, new MazeOptions { Gates = 0, Straightness = 0.6f, LoopChance = 0.08f, Rooms = 4, RoomRadius = 1, ExitRoomRadius = 2, Niches = 12, Corridor = Cell.Floor });
                 case ZoneKind.NarrowPassage:
                     return (19, new MazeOptions { Gates = 0, Straightness = 0.7f, LoopChance = 0f, Rooms = 0, Niches = 0, Corridor = Cell.Crawl });
                 case ZoneKind.FloodedGallery:
-                    return (35, new MazeOptions { Gates = 1, Straightness = 0.5f, LoopChance = 0.1f, Rooms = 3, RoomRadius = 1, Niches = 4, Corridor = Cell.Floor, WaterChance = 0.45f });
+                    return (35, new MazeOptions { Gates = 1, Straightness = 0.5f, LoopChance = 0.1f, Rooms = 3, RoomRadius = 1, Niches = 10, Corridor = Cell.Floor, WaterChance = 0.45f });
                 default: // InfernalLevels
-                    return (39, new MazeOptions { Gates = 1, Straightness = 0.3f, LoopChance = 0.15f, Rooms = 4, RoomRadius = 2, Niches = 6, Corridor = Cell.Floor });
+                    return (39, new MazeOptions { Gates = 1, Straightness = 0.3f, LoopChance = 0.15f, Rooms = 4, RoomRadius = 2, Niches = 14, Corridor = Cell.Floor });
             }
         }
 

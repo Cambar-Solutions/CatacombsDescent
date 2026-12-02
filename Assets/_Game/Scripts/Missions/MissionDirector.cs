@@ -100,16 +100,24 @@ namespace CatacombsDescent
 
         static void Flamel(Ctx c)
         {
-            var puzzle = AlchemyPuzzle.Create(c.builder, c.level, c.builder.seed);
-            var carv = c.m.Add("Encuentra los 4 grabados alquímicos en los muros", 4);
-            var mirror = c.m.Add("Resuelve el espejo de Flamel: los discos deben reflejar el techo");
-            if (puzzle == null) { c.m.Progress(carv, 4); c.m.Progress(mirror); return; }
-            puzzle.SolvedEvent += () => c.m.Progress(mirror);
+            var athanor = Athanor.Create(c.builder, c.level, c.builder.seed);
+            var ingr = c.m.Add("Reúne los 4 ingredientes de la Gran Obra", 4);
+            var fire = c.m.Add("Enciende el atanor de Flamel en el orden de la Gran Obra");
+            if (athanor == null) { c.m.Progress(ingr, 4); c.m.Progress(fire); return; }
+            athanor.SolvedEvent += () => c.m.Progress(fire);
 
-            int slot = 0;
-            foreach (var cell in Pick(c, zone: 0, count: 4))
-                WallCarving.Create(c.level.Go.transform, c.Local(cell), EndWall(c.level.Result.Map, cell), c.Cs, puzzle, slot++, c.m, carv);
-            if (slot < 4) c.m.Progress(carv, 4 - slot);
+            int stage = 0;
+            foreach (var cell in Pick(c, zone: 0, count: Athanor.Stages.Length))
+            {
+                var st = Athanor.Stages[stage];
+                int s = stage++;
+                var item = MissionItem.Create(c.level.Go.transform, c.Local(cell), MissionItem.Look.Ingredient, st.ingredient,
+                                              c.m, ingr, c.Mats, st.color);
+                item.pickupText = st.pickupText + " Su vasija junto al atanor ya no está vacía.";
+                item.PickedUp += _ => athanor.Fill(s);
+            }
+            // Too few hiding spots for every flask (tiny zone): the rest wait in their vessels.
+            for (; stage < Athanor.Stages.Length; stage++) { athanor.Fill(stage); c.m.Progress(ingr); }
         }
 
         static void Narrow(Ctx c)

@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace CatacombsDescent
 {
@@ -30,10 +30,10 @@ namespace CatacombsDescent
 
         void Update() => transform.Rotate(0f, 25f * Time.deltaTime, 0f, Space.World);
 
-        public enum Look { MapFragment, Key, Camera }
+        public enum Look { MapFragment, Key, Camera, Ingredient }
 
         public static MissionItem Create(Transform parent, Vector3 localPos, Look look, string name,
-                                         LevelMissions missions, Objective objective, Materials m)
+                                         LevelMissions missions, Objective objective, Materials m, Color? tint = null)
         {
             var root = new GameObject("MissionItem_" + look);
             root.transform.SetParent(parent, false);
@@ -55,6 +55,16 @@ namespace CatacombsDescent
                     RenderUtil.Part(PrimitiveType.Cube, root.transform, new Vector3(0.04f, 0.1f, 0f), new Vector3(0.2f, 0.02f, 0.025f), m.iron);
                     RenderUtil.Part(PrimitiveType.Cube, root.transform, new Vector3(0.12f, 0.1f, 0.03f), new Vector3(0.04f, 0.02f, 0.05f), m.iron);
                     glow = new Color(1f, 0.85f, 0.5f);
+                    break;
+                case Look.Ingredient:
+                    // A stoppered alchemist's flask, its contents showing through the glass.
+                    var c = tint ?? Color.white;
+                    var fill = new Material(m.paper) { name = "Ingredient" };
+                    fill.SetColor("_BaseColor", c.b > c.r && c.g < 0.5f ? new Color(0.05f, 0.045f, 0.045f) : c); // Nigredo: black, violet glow
+                    RenderUtil.Part(PrimitiveType.Sphere, root.transform, new Vector3(0f, 0.1f, 0f), new Vector3(0.16f, 0.16f, 0.16f), fill, keepCollider: true);
+                    RenderUtil.Part(PrimitiveType.Cylinder, root.transform, new Vector3(0f, 0.21f, 0f), new Vector3(0.05f, 0.05f, 0.05f), fill);
+                    RenderUtil.Part(PrimitiveType.Cylinder, root.transform, new Vector3(0f, 0.27f, 0f), new Vector3(0.06f, 0.02f, 0.06f), m.dark);
+                    glow = c;
                     break;
                 default:
                     // Benji's camcorder, its red REC light still blinking.
