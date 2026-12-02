@@ -21,9 +21,6 @@ namespace CatacombsDescent
         public bool IsOpen { get; private set; }
         public bool Sealed { get; private set; }
 
-        /// <summary>Raised when the gate lifts (missions, sound, UI listen).</summary>
-        public event System.Action<IronGate> Opened;
-
         Transform _bars;
         float _raise;
         Transform _player;
@@ -45,7 +42,6 @@ namespace CatacombsDescent
                 CameraFeel.Shake(0.25f);
                 GameAudio.Rumble(0.5f);
             }
-            Opened?.Invoke(this);
         }
 
         void Slam()
@@ -106,10 +102,10 @@ namespace CatacombsDescent
             for (int i = 0; i < count; i++)
             {
                 float x = Mathf.Lerp(-cs * 0.48f, cs * 0.48f, i / (count - 1f));
-                Part(PrimitiveType.Cylinder, bars, new Vector3(x, h * 0.5f, 0f), new Vector3(0.05f, h * 0.5f, 0.05f), iron);
+                RenderUtil.Part(PrimitiveType.Cylinder, bars, new Vector3(x, h * 0.5f, 0f), new Vector3(0.05f, h * 0.5f, 0.05f), iron);
             }
             foreach (float y in new[] { 0.35f, 1.3f, h - 0.3f })
-                Part(PrimitiveType.Cube, bars, new Vector3(0f, y, 0f), new Vector3(cs, 0.07f, 0.08f), iron);
+                RenderUtil.Part(PrimitiveType.Cube, bars, new Vector3(0f, y, 0f), new Vector3(cs, 0.07f, 0.08f), iron);
             var box = bars.gameObject.AddComponent<BoxCollider>();
             box.center = new Vector3(0f, h * 0.5f, 0f);
             box.size = new Vector3(cs, h, 0.2f);
@@ -123,16 +119,6 @@ namespace CatacombsDescent
             gate._raise = h + 0.2f;
             level.Protected.Add(c);
             return gate;
-        }
-
-        static void Part(PrimitiveType t, Transform parent, Vector3 pos, Vector3 scale, Material mat)
-        {
-            var go = GameObject.CreatePrimitive(t);
-            go.transform.SetParent(parent, false);
-            go.transform.localPosition = pos;
-            go.transform.localScale = scale;
-            Destroy(go.GetComponent<Collider>());
-            if (mat != null) go.GetComponent<MeshRenderer>().sharedMaterial = mat;
         }
     }
 }

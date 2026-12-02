@@ -1,5 +1,6 @@
 #if UNITY_EDITOR
 using System.Collections;
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -145,19 +146,48 @@ namespace CatacombsDescent.EditorTools
                 int notes = Object.FindObjectsByType<FlamelNote>(FindObjectsSortMode.None).Length;
                 Check(notes >= levelCount, $"Flamel notes placed (got {notes})");
 
-                var puzzle = Object.FindAnyObjectByType<AlchemyPuzzle>();
-                Check(puzzle != null, "AlchemyPuzzle present");
+                // --- Missions (phase 2) ---
+                var m0 = Missions.For(0);
+                Check(m0.Objectives.Count == 3 && m0.Descend != null, $"level 1 has 3 objectives ending in the descent (got {m0.Objectives.Count})");
                 DescentHatch hatch0 = null;
                 foreach (var h in hatches) if (h.fromLevel == 0) hatch0 = h;
+                Check(hatch0 != null && hatch0.locked, "level-1 hatch starts sealed");
+                IronGate gateA = null, gateB = null;
+                foreach (var g in Object.FindObjectsByType<IronGate>(FindObjectsSortMode.None))
+                    if (g.levelIndex == 0) { if (g.gateIndex == 0) gateA = g; else gateB = g; }
+                Check(gateA != null && gateB != null && !gateA.IsOpen && !gateB.IsOpen, "level-1 gates start closed");
+
+                var items0 = new List<MissionItem>();
+                foreach (var it in Object.FindObjectsByType<MissionItem>(FindObjectsSortMode.None))
+                    if (it.missions == m0) items0.Add(it);
+                Check(items0.Count == 4, $"3 map fragments + 1 key placed on level 1 (got {items0.Count})");
+                var who0 = player != null ? player.GetComponent<PlayerInteractor>() : null;
+                foreach (var it in items0) if (it.itemName.StartsWith("Fragmento")) it.Interact(who0);
+                yield return null;
+                Check(gateA != null && gateA.IsOpen && !gateB.IsOpen, "3 fragments open the first gate only");
+                foreach (var it in items0) if (it != null && it.itemName.StartsWith("Llave")) it.Interact(who0);
+                yield return null;
+                Check(gateB != null && gateB.IsOpen, "the guardian's key opens the second gate");
+                Check(hatch0 != null && !hatch0.locked, "hatch unlocks once only the descent is left");
+                Check(Journal.Instance.Items.Count >= 4, "mission items listed in the diary");
+
+                var puzzle = Object.FindAnyObjectByType<AlchemyPuzzle>();
+                Check(puzzle != null, "AlchemyPuzzle present");
+                var carvings = Object.FindObjectsByType<WallCarving>(FindObjectsSortMode.None);
+                Check(carvings.Length == 4, $"4 wall carvings in the Flamel labyrinth (got {carvings.Length})");
                 if (puzzle != null)
                 {
-                    Check(puzzle.hatch != null && puzzle.hatch.locked, "Flamel hatch starts locked");
                     Check(!puzzle.Solved, "puzzle starts unsolved");
                     foreach (var d in Object.FindObjectsByType<SymbolDial>(FindObjectsSortMode.None))
                         d.SetValue(puzzle.TargetFor(d.index));
                     puzzle.OnDialChanged();
-                    Check(puzzle.Solved && !puzzle.hatch.locked, "mirrored dials solve the puzzle and unlock the hatch");
+                    var m1 = Missions.For(1);
+                    Check(puzzle.Solved && m1.Objectives[1].Done, "mirrored dials solve the puzzle objective");
+                    Check(m1.Current == m1.Objectives[0], "Flamel hatch still waits for the carvings");
                 }
+                Check(Object.FindObjectsByType<Valve>(FindObjectsSortMode.None).Length == 3, "3 valves in the flooded gallery");
+                Check(Object.FindObjectsByType<Telephone>(FindObjectsSortMode.None).Length == 3, "3 telephones in the infernal levels");
+                Check(Object.FindAnyObjectByType<CollapseChase>() != null, "narrow passage has the cave-in chase");
 
                 // --- Real descent through the level-0 hatch ---
                 var interactor = player != null ? player.GetComponent<PlayerInteractor>() : null;

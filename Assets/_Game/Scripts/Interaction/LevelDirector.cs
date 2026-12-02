@@ -42,6 +42,7 @@ namespace CatacombsDescent
             if (builder == null) builder = FindAnyObjectByType<CatacombsBuilder>();
             if (builder == null) return;
             if (builder.Levels.Count == 0) builder.Build();
+            Missions.Clear(); // a fresh scene starts every level's missions over
 
             var player = GameObject.FindWithTag("Player");
             if (player != null && player.GetComponent<PlayerInteractor>() == null)
@@ -54,6 +55,8 @@ namespace CatacombsDescent
                 player.AddComponent<GameAudio>();
             if (player != null && player.GetComponent<LampDust>() == null)
                 player.AddComponent<LampDust>();
+            if (FindAnyObjectByType<ObjectiveHud>() == null)
+                gameObject.AddComponent<ObjectiveHud>();
             if (FindAnyObjectByType<SanityEffects>() == null)
                 gameObject.AddComponent<SanityEffects>();
 
@@ -119,15 +122,7 @@ namespace CatacombsDescent
                 var level = levels[i];
                 if (level == null || level.Go == null) continue;
 
-                if (i < levels.Count - 1)
-                {
-                    var hatch = DescentHatch.Create(builder, level, i);
-                    if (level.Zone == ZoneKind.FlamelChamber)
-                        AlchemyPuzzle.Create(builder, level, hatch, builder.seed);
-                }
-
-                for (int g = 0; g < level.Result.Gates.Count; g++)
-                    IronGate.Create(builder, level, i, g, builder.ironMaterial).Open(instant: true);
+                MissionDirector.Setup(builder, level, i);
 
                 var notes = NoteLibrary.ForZone(level.Zone);
                 for (int n = 0; n < notes.Count; n++)
@@ -142,7 +137,6 @@ namespace CatacombsDescent
                 }
 
                 PlaceHanged(level);
-                if (level.Zone == ZoneKind.TheBottom) ReflectionBoss.Create(builder, level);
             }
         }
 
@@ -187,6 +181,7 @@ namespace CatacombsDescent
             {
                 var c = map[x, y];
                 if (c != Cell.Floor && c != Cell.Chamber && c != Cell.Water) continue;
+                if (level.Protected.Contains(new Vector2Int(x, y))) continue;
                 int rd = routeDist[y * map.Width + x];
                 if (rd < 2) continue;
                 int open = 0; Vector2Int nb = default;

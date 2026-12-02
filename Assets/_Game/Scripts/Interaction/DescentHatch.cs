@@ -29,6 +29,8 @@ namespace CatacombsDescent
             if (locked) { HudMessage.Show(lockedHint, 5f); return; }
             if (builder == null || fromLevel + 1 >= builder.Levels.Count) return;
             _busy = true;
+            var m = Missions.For(fromLevel);
+            m.Progress(m.Descend);
             // Host the sequence on HudMessage: this hatch's level may regenerate
             // (and destroy it) as soon as the player lands below.
             HudMessage.Run(Descend(builder, fromLevel + 1, who.transform));
@@ -50,7 +52,7 @@ namespace CatacombsDescent
             // Checkpoint (GDD §26): every tunnel entrance autosaves, including the
             // ritual chamber so a death against El Reflejo retries the fight.
             SaveSystem.Checkpoint(builder, toLevel);
-            HudMessage.Show(LevelNames.Get(target.Zone) + "\n<size=16>progreso guardado</size>", 4f);
+            HudMessage.Show("<size=16>progreso guardado</size>", 3f); // the level card comes from ObjectiveHud
             for (float t = 1f; t > 0f; t -= Time.deltaTime / 1.2f) { HudMessage.Fade = t; yield return null; }
             HudMessage.Fade = 0f;
         }

@@ -9,17 +9,30 @@ namespace CatacombsDescent
     /// Four symbols are carved on the ceiling above a row of four stone dials.
     /// The floor must reflect the ceiling like still water: the dial under the
     /// first ceiling symbol shows the last one, and so on (reversed order).
-    /// Solving it unlocks the level's <see cref="DescentHatch"/>.
+    /// The ceiling symbols stay dark until the matching carvings are found in the
+    /// labyrinth (<see cref="Reveal"/>); solving raises <see cref="SolvedEvent"/>.
     /// </summary>
     public sealed class AlchemyPuzzle : MonoBehaviour
     {
         public static readonly string[] Symbols = { "SOL", "LUNA", "MERCURIO", "AZUFRE", "SAL" };
 
-        public DescentHatch hatch;
         public bool Solved { get; private set; }
+        public event System.Action SolvedEvent;
 
         readonly List<SymbolDial> _dials = new List<SymbolDial>();
+        readonly List<TextMesh> _ceilingText = new List<TextMesh>();
         int[] _ceiling;
+
+        /// <summary>Symbol name shown on ceiling slot <paramref name="k"/> (what a wall carving reveals).</summary>
+        public string CeilingSymbol(int k) => Symbols[_ceiling[k]];
+
+        /// <summary>Light up ceiling slot <paramref name="k"/>.</summary>
+        public void Reveal(int k)
+        {
+            if (k < 0 || k >= _ceilingText.Count) return;
+            _ceilingText[k].text = CeilingSymbol(k);
+            _ceilingText[k].color = new Color(0.86f, 0.74f, 0.42f, 0.95f);
+        }
 
         /// <summary>Index of the symbol each dial must show.</summary>
         public int TargetFor(int dial) => _ceiling[_ceiling.Length - 1 - dial];
@@ -32,16 +45,15 @@ namespace CatacombsDescent
 
             Solved = true;
             foreach (var d in _dials) d.Lock();
-            if (hatch != null) hatch.Unlock();
             HudMessage.Show("Arriba y abajo se reflejan. Bajo la trampilla algo cede con un crujido.", 6f);
+            SolvedEvent?.Invoke();
         }
 
         /// <summary>
-        /// Build the puzzle in front of the level exit. Returns null (and leaves
-        /// the hatch unlocked) if there is no row of four free cells nearby.
+        /// Build the puzzle in front of the level exit. Returns null if there is no
+        /// row of four free cells nearby.
         /// </summary>
-        public static AlchemyPuzzle Create(CatacombsBuilder builder, CatacombsBuilder.LevelRef level,
-                                           DescentHatch hatch, int seed)
+        public static AlchemyPuzzle Create(CatacombsBuilder builder, CatacombsBuilder.LevelRef level, int seed)
         {
             var map = level.Result.Map;
             var exit = level.Result.Exit;
@@ -69,7 +81,7 @@ namespace CatacombsDescent
             }
             if (rowY == int.MinValue)
             {
-                Debug.LogWarning("[AlchemyPuzzle] No room for the dials; hatch left unlocked.");
+                Debug.LogWarning("[AlchemyPuzzle] No room for the dials.");
                 return null;
             }
 
@@ -77,9 +89,6 @@ namespace CatacombsDescent
             var root = new GameObject("AlchemyPuzzle");
             root.transform.SetParent(level.Go.transform, false);
             var puzzle = root.AddComponent<AlchemyPuzzle>();
-            puzzle.hatch = hatch;
-            hatch.locked = true;
-            hatch.lockedHint = "La trampilla no cede. Sobre ella, en el techo, hay símbolos grabados... y bajo ellos, cuatro discos de piedra.";
 
             // Seeded pick of 4 distinct ceiling symbols.
             var rng = new System.Random(seed * 31 + level.Index);
@@ -92,7 +101,6 @@ namespace CatacombsDescent
                 pool.RemoveAt(j);
             }
 
-            var gold = new Color(0.86f, 0.74f, 0.42f, 0.9f);
             // Readable from below by someone facing +Z (north).
             var ceilingRot = Quaternion.LookRotation(Vector3.up, Vector3.back);
 
@@ -102,8 +110,9 @@ namespace CatacombsDescent
                 level.Protected.Add(cell);
                 var local = new Vector3((cell.x + 0.5f) * cs, 0f, (cell.y + 0.5f) * cs);
 
-                WorldText.Create(root.transform, Symbols[puzzle._ceiling[k]],
-                                 local + Vector3.up * (level.Ceil - 0.2f), ceilingRot, 0.035f, gold);
+                // Dark until revealed: only a worn '?' where the symbol should be.
+                puzzle._ceilingText.Add(WorldText.Create(root.transform, "?",
+                                 local + Vector3.up * (level.Ceil - 0.2f), ceilingRot, 0.035f, new Color(0.4f, 0.36f, 0.3f, 0.6f)));
 
                 var dial = SymbolDial.Create(root.transform, local, puzzle, k, builder.rockMaterial);
                 // Start on a wrong symbol.
@@ -122,69 +131,4 @@ namespace CatacombsDescent
         }
     }
 
-    /// <summary>A rotating stone disc of the <see cref="AlchemyPuzzle"/>. E turns it to the next symbol.</summary>
-    public sealed class SymbolDial : Interactable
-    {
-        public AlchemyPuzzle puzzle;
-        public int index;
-        public int value;
-
-        TextMesh _label;
-        bool _locked;
-        Transform _cam;
-
-        public override string Prompt => "Girar disco (" + AlchemyPuzzle.Symbols[value] + ")";
-        public override bool CanInteract => !_locked;
-
-        public void SetValue(int v)
-        {
-            value = ((v % AlchemyPuzzle.Symbols.Length) + AlchemyPuzzle.Symbols.Length) % AlchemyPuzzle.Symbols.Length;
-            if (_label != null) _label.text = AlchemyPuzzle.Symbols[value];
-        }
-
-        public void Lock()
-        {
-            _locked = true;
-            if (_label != null) _label.color = new Color(1f, 0.9f, 0.55f, 1f);
-        }
-
-        public override void Interact(PlayerInteractor who)
-        {
-            SetValue(value + 1);
-            transform.Rotate(0f, 360f / AlchemyPuzzle.Symbols.Length, 0f, Space.Self);
-            if (puzzle != null) puzzle.OnDialChanged();
-        }
-
-        void LateUpdate()
-        {
-            if (_label == null) return;
-            if (_cam == null && Camera.main != null) _cam = Camera.main.transform;
-            if (_cam == null) return;
-            var d = _label.transform.position - _cam.position;
-            d.y = 0f;
-            if (d.sqrMagnitude > 0.001f) _label.transform.rotation = Quaternion.LookRotation(d);
-        }
-
-        public static SymbolDial Create(Transform parent, Vector3 localPos, AlchemyPuzzle puzzle, int index, Material mat)
-        {
-            var root = new GameObject("SymbolDial_" + index);
-            root.transform.SetParent(parent, false);
-            root.transform.localPosition = localPos;
-
-            var stone = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            stone.name = "Pedestal";
-            stone.transform.SetParent(root.transform, false);
-            stone.transform.localPosition = new Vector3(0f, 0.45f, 0f);
-            stone.transform.localScale = new Vector3(0.55f, 0.9f, 0.55f);
-            if (mat != null) stone.GetComponent<MeshRenderer>().sharedMaterial = mat;
-
-            var dial = root.AddComponent<SymbolDial>();
-            dial.puzzle = puzzle;
-            dial.index = index;
-            // Label is not parented under the rotating root's children scale.
-            dial._label = WorldText.Create(parent, "", localPos + Vector3.up * 1.15f, Quaternion.identity, 0.03f,
-                                           new Color(0.88f, 0.86f, 0.80f, 0.95f));
-            return dial;
-        }
-    }
 }

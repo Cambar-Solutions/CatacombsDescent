@@ -133,6 +133,30 @@ namespace CatacombsDescent.EditorTools
                 }
             }
 
+            // One shot of each kind of mission prop, from the corridor in front of it.
+            foreach (var (target, shot) in new (Component, string)[]
+            {
+                (Object.FindAnyObjectByType<MissionItem>(), "m_item"),
+                (Object.FindAnyObjectByType<WallCarving>(), "m_carving"),
+                (Object.FindAnyObjectByType<Valve>(), "m_valve"),
+                (Object.FindAnyObjectByType<Telephone>(), "m_phone"),
+            })
+            {
+                if (target == null) continue;
+                var tp = target.transform.position;
+                int li = 0;
+                for (int i = 0; i < builder.Levels.Count; i++) if (tp.y >= builder.Levels[i].TopY - 1.5f) { li = i; break; }
+                var lv = builder.Levels[li];
+                var tc = builder.WorldToCell(tp);
+                Vector2Int stand = tc;
+                foreach (var d in new[] { Vector2Int.right, Vector2Int.left, Vector2Int.up, Vector2Int.down })
+                    if (lv.Result.Map.IsWalkable(tc.x + d.x, tc.y + d.y)) { stand = tc + d; if (lv.Result.Map.IsWalkable(tc.x + 2 * d.x, tc.y + 2 * d.y)) stand = tc + 2 * d; }
+                DescentHatch.Teleport(player, CellWorld(builder, lv, stand) + Vector3.up * 0.1f);
+                LookAt(player, cam, tp);
+                yield return Wait(1f);
+                Capture(cam, shot);
+            }
+
             // A ghost face seen from its most visible distance (should float, no black box).
             var faceGo = GameObject.Find("GhostFace");
             if (faceGo != null)

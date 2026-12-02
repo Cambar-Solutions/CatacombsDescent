@@ -47,6 +47,9 @@ namespace CatacombsDescent
         public readonly List<ConfessionMirror> Mirrors = new List<ConfessionMirror>();
         public StoneAltar Altar { get; private set; }
 
+        // Mission hooks (the diary tracks the confrontation).
+        public event System.Action MemoriesRecalled, Confessed, Accepted;
+
         CatacombsBuilder.LevelRef _level;
         float _cellSize;
         Transform _player;
@@ -133,7 +136,7 @@ namespace CatacombsDescent
                 shard.SetRecalled(true);
                 _nextMemory++;
                 HudMessage.Show(shard.memory, 5f);
-                if (_nextMemory >= Shards.Count) StartCoroutine(BeginChase());
+                if (_nextMemory >= Shards.Count) { MemoriesRecalled?.Invoke(); StartCoroutine(BeginChase()); }
                 return;
             }
 
@@ -194,6 +197,7 @@ namespace CatacombsDescent
             if (CurrentPhase != Phase.Chase || mirror.Used) return;
             mirror.MarkUsed();
             _mirrorsDone++;
+            Confessed?.Invoke();
             HudMessage.Show(mirror.confession, 5f);
             CameraFeel.Shake(0.4f);
 
@@ -221,6 +225,7 @@ namespace CatacombsDescent
         {
             if (CurrentPhase != Phase.Acceptance) return;
             CurrentPhase = Phase.Resolved;
+            Accepted?.Invoke();
             StartCoroutine(Resolution());
         }
 
@@ -427,128 +432,17 @@ namespace CatacombsDescent
             var mat = shader != null ? new Material(shader) : null;
             var black = new Color(0.015f, 0.015f, 0.025f);
             if (mat != null) { mat.color = black; if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", black); }
-            Part(PrimitiveType.Capsule, fig.transform, new Vector3(0f, 1.0f, 0f), new Vector3(0.45f, 0.6f, 0.3f), mat);
-            Part(PrimitiveType.Sphere, fig.transform, new Vector3(0f, 1.72f, 0f), new Vector3(0.26f, 0.3f, 0.26f), mat);
-            Part(PrimitiveType.Capsule, fig.transform, new Vector3(-0.3f, 1.0f, 0f), new Vector3(0.1f, 0.42f, 0.1f), mat);
-            Part(PrimitiveType.Capsule, fig.transform, new Vector3(0.3f, 1.0f, 0f), new Vector3(0.1f, 0.42f, 0.1f), mat);
+            RenderUtil.Part(PrimitiveType.Capsule, fig.transform, new Vector3(0f, 1.0f, 0f), new Vector3(0.45f, 0.6f, 0.3f), mat);
+            RenderUtil.Part(PrimitiveType.Sphere, fig.transform, new Vector3(0f, 1.72f, 0f), new Vector3(0.26f, 0.3f, 0.26f), mat);
+            RenderUtil.Part(PrimitiveType.Capsule, fig.transform, new Vector3(-0.3f, 1.0f, 0f), new Vector3(0.1f, 0.42f, 0.1f), mat);
+            RenderUtil.Part(PrimitiveType.Capsule, fig.transform, new Vector3(0.3f, 1.0f, 0f), new Vector3(0.1f, 0.42f, 0.1f), mat);
             // Faint pale eyes: the only thing that catches your lamp.
             var eyeShader = shader != null ? new Material(shader) : null;
             if (eyeShader != null) { eyeShader.color = new Color(0.8f, 0.85f, 0.95f); if (eyeShader.HasProperty("_BaseColor")) eyeShader.SetColor("_BaseColor", eyeShader.color); }
-            Part(PrimitiveType.Sphere, fig.transform, new Vector3(-0.07f, 1.75f, 0.12f), Vector3.one * 0.035f, eyeShader);
-            Part(PrimitiveType.Sphere, fig.transform, new Vector3(0.07f, 1.75f, 0.12f), Vector3.one * 0.035f, eyeShader);
+            RenderUtil.Part(PrimitiveType.Sphere, fig.transform, new Vector3(-0.07f, 1.75f, 0.12f), Vector3.one * 0.035f, eyeShader);
+            RenderUtil.Part(PrimitiveType.Sphere, fig.transform, new Vector3(0.07f, 1.75f, 0.12f), Vector3.one * 0.035f, eyeShader);
             return fig;
         }
-
-        internal static void Part(PrimitiveType t, Transform parent, Vector3 pos, Vector3 scale, Material mat, bool keepCollider = false)
-        {
-            var go = GameObject.CreatePrimitive(t);
-            go.transform.SetParent(parent, false);
-            go.transform.localPosition = pos;
-            go.transform.localScale = scale;
-            if (!keepCollider) Object.Destroy(go.GetComponent<Collider>());
-            var mr = go.GetComponent<MeshRenderer>();
-            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            if (mat != null) mr.sharedMaterial = mat;
-        }
     }
 
-    /// <summary>A floating fragment of the past (phase 1). E recalls it.</summary>
-    public sealed class MemoryShard : Interactable
-    {
-        public ReflectionBoss boss;
-        public int order;
-        [TextArea] public string memory;
-        public bool Recalled { get; private set; }
-        Light _light;
-
-        public override string Prompt => "Recordar";
-        public override bool CanInteract => !Recalled;
-        public override void Interact(PlayerInteractor who) => boss.Recall(this);
-
-        public void SetRecalled(bool on)
-        {
-            Recalled = on;
-            if (_light != null) _light.color = on ? new Color(1f, 0.8f, 0.4f) : new Color(0.6f, 0.7f, 1f);
-        }
-
-        void Update() => transform.Rotate(15f * Time.deltaTime, 35f * Time.deltaTime, 0f, Space.Self);
-
-        public static MemoryShard Create(Transform parent, Vector3 localPos, ReflectionBoss boss, int order, string memory, Material mat)
-        {
-            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            go.name = "MemoryShard_" + order;
-            go.transform.SetParent(parent, false);
-            go.transform.localPosition = localPos + Vector3.up * 1.3f;
-            go.transform.localScale = new Vector3(0.25f, 0.45f, 0.05f);
-            if (mat != null) go.GetComponent<MeshRenderer>().sharedMaterial = mat;
-            var l = new GameObject("Glow").AddComponent<Light>();
-            l.transform.SetParent(go.transform, false);
-            l.type = LightType.Point; l.range = 3f; l.intensity = 1.2f; l.shadows = LightShadows.None;
-
-            var s = go.AddComponent<MemoryShard>();
-            s.boss = boss; s.order = order; s.memory = memory; s._light = l;
-            s.SetRecalled(false);
-            return s;
-        }
-    }
-
-    /// <summary>A mirror of black water standing upright (phase 2). E confesses.</summary>
-    public sealed class ConfessionMirror : Interactable
-    {
-        public ReflectionBoss boss;
-        [TextArea] public string confession;
-        public bool Used { get; private set; }
-        Light _light;
-
-        public override string Prompt => "Mirarte en el espejo y confesar";
-        public override bool CanInteract => !Used;
-        public override void Interact(PlayerInteractor who) => boss.Confess(this);
-
-        public void MarkUsed()
-        {
-            Used = true;
-            if (_light != null) _light.enabled = false;
-        }
-
-        public static ConfessionMirror Create(Transform parent, Vector3 localPos, ReflectionBoss boss, string confession, Material frameMat)
-        {
-            var root = new GameObject("ConfessionMirror");
-            root.transform.SetParent(parent, false);
-            root.transform.localPosition = localPos;
-            ReflectionBoss.Part(PrimitiveType.Cube, root.transform, new Vector3(0f, 1.1f, 0f), new Vector3(1.1f, 2.0f, 0.12f), frameMat, keepCollider: true);
-            var l = new GameObject("Shimmer").AddComponent<Light>();
-            l.transform.SetParent(root.transform, false);
-            l.transform.localPosition = new Vector3(0f, 1.3f, 0.6f);
-            l.type = LightType.Point; l.range = 3.5f; l.intensity = 1.4f; l.color = new Color(0.5f, 0.7f, 1f); l.shadows = LightShadows.None;
-
-            var m = root.AddComponent<ConfessionMirror>();
-            m.boss = boss; m.confession = confession; m._light = l;
-            return m;
-        }
-    }
-
-    /// <summary>The Philosopher's Stone on its altar (phase 3). E accepts the guilt.</summary>
-    public sealed class StoneAltar : Interactable
-    {
-        public ReflectionBoss boss;
-        public override string Prompt => "Tomar la Piedra Filosofal y aceptar";
-        public override bool CanInteract => boss != null && boss.CurrentPhase == ReflectionBoss.Phase.Acceptance;
-        public override void Interact(PlayerInteractor who) => boss.Accept();
-
-        public static StoneAltar Create(Transform parent, Vector3 localPos, ReflectionBoss boss, Material stoneMat, Material glowMat)
-        {
-            var root = new GameObject("StoneAltar");
-            root.transform.SetParent(parent, false);
-            root.transform.localPosition = localPos;
-            ReflectionBoss.Part(PrimitiveType.Cube, root.transform, new Vector3(0f, 0.5f, 0f), new Vector3(1.2f, 1f, 1.2f), stoneMat, keepCollider: true);
-            ReflectionBoss.Part(PrimitiveType.Sphere, root.transform, new Vector3(0f, 1.2f, 0f), Vector3.one * 0.3f, glowMat, keepCollider: true);
-            var l = new GameObject("StoneGlow").AddComponent<Light>();
-            l.transform.SetParent(root.transform, false);
-            l.transform.localPosition = new Vector3(0f, 1.6f, 0f);
-            l.type = LightType.Point; l.range = 6f; l.intensity = 2f; l.color = new Color(1f, 0.25f, 0.15f); l.shadows = LightShadows.None;
-            var a = root.AddComponent<StoneAltar>();
-            a.boss = boss;
-            return a;
-        }
-    }
 }

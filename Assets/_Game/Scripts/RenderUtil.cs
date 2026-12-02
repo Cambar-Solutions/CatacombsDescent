@@ -38,6 +38,38 @@ namespace CatacombsDescent
 
         static Texture2D _softDot;
 
+        /// <summary>
+        /// A primitive child piece (bar, pedestal, limb...). The collider is removed
+        /// unless <paramref name="keepCollider"/>, and it casts no shadow.
+        /// </summary>
+        public static Transform Part(PrimitiveType type, Transform parent, Vector3 localPos, Vector3 scale,
+                                     Material mat, bool keepCollider = false)
+        {
+            var go = GameObject.CreatePrimitive(type);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            go.transform.localScale = scale;
+            if (!keepCollider) Object.Destroy(go.GetComponent<Collider>());
+            var mr = go.GetComponent<MeshRenderer>();
+            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            if (mat != null) mr.sharedMaterial = mat;
+            return go.transform;
+        }
+
+        /// <summary>A small unshadowed point light (glows on items, flames).</summary>
+        public static Light Glow(Transform parent, Vector3 localPos, Color color, float range, float intensity)
+        {
+            var l = new GameObject("Glow").AddComponent<Light>();
+            l.transform.SetParent(parent, false);
+            l.transform.localPosition = localPos;
+            l.type = LightType.Point;
+            l.color = color;
+            l.range = range;
+            l.intensity = intensity;
+            l.shadows = LightShadows.None;
+            return l;
+        }
+
         /// <summary>A round, soft-edged white dot (for dust and flame particles).</summary>
         public static Texture2D SoftDot()
         {
