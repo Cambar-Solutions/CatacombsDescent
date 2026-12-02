@@ -1,4 +1,4 @@
-#if UNITY_EDITOR
+﻿#if UNITY_EDITOR
 using System.Collections;
 using System.Collections.Generic;
 using UnityEditor;
@@ -115,6 +115,28 @@ namespace CatacombsDescent.EditorTools
                 gm.ResumeGame();
                 yield return null;
                 Check(gm.State == GameState.Playing, "ResumeGame -> Playing");
+
+                // --- Minimap, CC0 props, oil barrels, visible zombies ---
+                Check(Object.FindAnyObjectByType<Minimap>() != null, "Minimap present");
+                Check(Resources.Load<GameObject>("Props/wine_barrel_01") != null, "prop prefabs built in Resources/Props");
+                var barrels = Object.FindObjectsByType<OilBarrel>(FindObjectsSortMode.None);
+                Check(barrels.Length >= 2, $"oil barrels scattered (count={barrels.Length})");
+                var lampForBarrel = Object.FindAnyObjectByType<OilLamp>();
+                var barrelUser = player != null ? player.GetComponent<PlayerInteractor>() : null;
+                if (barrels.Length > 0 && lampForBarrel != null)
+                {
+                    float before = lampForBarrel.oil = 0.2f;
+                    int uses = barrels[0].uses;
+                    barrels[0].Interact(barrelUser);
+                    Check(lampForBarrel.Oil > before + 0.3f && barrels[0].uses == uses - 1,
+                          $"oil barrel refills the lamp ({before:F2} -> {lampForBarrel.Oil:F2})");
+                    lampForBarrel.oil = 1f;
+                }
+                bool culledBody = false;
+                foreach (var z in Object.FindObjectsByType<Zombie>(FindObjectsSortMode.None))
+                    foreach (var smr in z.GetComponentsInChildren<SkinnedMeshRenderer>())
+                        culledBody |= !smr.updateWhenOffscreen;
+                Check(!culledBody, "zombie bodies are never culled while on screen");
 
                 // --- Sanity post-processing, stamina, camera feel ---
                 var fx = Object.FindAnyObjectByType<SanityEffects>();

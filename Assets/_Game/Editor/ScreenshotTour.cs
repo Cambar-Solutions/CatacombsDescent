@@ -140,6 +140,8 @@ namespace CatacombsDescent.EditorTools
                 (Object.FindAnyObjectByType<WallCarving>(), "m_carving"),
                 (Object.FindAnyObjectByType<Valve>(), "m_valve"),
                 (Object.FindAnyObjectByType<Telephone>(), "m_phone"),
+                (Object.FindAnyObjectByType<OilBarrel>(), "p_barrel"),
+                (Object.FindAnyObjectByType<CandleFlicker>(), "p_candle"),
             })
             {
                 if (target == null) continue;

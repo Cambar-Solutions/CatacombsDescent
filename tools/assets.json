@@ -1,8 +1,14 @@
 {
-  "note": "CC0 texture sets. tools\\fetch-assets.ps1 downloads them to Assets/_Game/Textures/<name>/ with the suffixes CatacombsSceneGenerator.BuildMaterial expects.",
+  "note": "CC0 assets from Poly Haven. tools\\fetch-assets.ps1 downloads textures to Assets/_Game/Textures/<name>/ and models (FBX + textures) to Assets/_Game/Models/<name>/.",
   "textures": [
     { "name": "castle_brick_01", "source": "polyhaven", "use": "damp sewer brick walls" },
     { "name": "hessian_230",     "source": "polyhaven", "use": "hood and clothes of Los Colgados, rope" },
     { "name": "clay_plaster",    "source": "polyhaven", "use": "porous surface for bones and skulls (tinted)" }
+  ],
+  "models": [
+    { "name": "wine_barrel_01",      "use": "old wooden oil barrel: refills the lamp" },
+    { "name": "brass_candleholders", "use": "candles on the floor" },
+    { "name": "rock_07",             "use": "fallen rubble" },
+    { "name": "wooden_crate_01",     "use": "abandoned expedition gear" }
   ]
 }

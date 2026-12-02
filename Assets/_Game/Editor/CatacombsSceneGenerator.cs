@@ -62,6 +62,7 @@ namespace CatacombsDescent.EditorTools
             // reflects nothing and reads as pure black.
             var ironMat = BuildColorMaterial("Mat_Iron", new Color(0.42f, 0.27f, 0.17f), 0.3f);
             BuildRuntimeMaterials();
+            PropLibraryBuilder.Build();
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 

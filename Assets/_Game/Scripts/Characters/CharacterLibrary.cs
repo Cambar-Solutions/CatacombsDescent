@@ -53,6 +53,9 @@ namespace CatacombsDescent
             {
                 if (!any) { b = r.bounds; any = true; } else b.Encapsulate(r.bounds);
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+                // Bind-pose bounds don't follow the animated (and rescaled) body, so
+                // Unity culled zombies that were on screen: heard but not seen.
+                if (r is SkinnedMeshRenderer smr) smr.updateWhenOffscreen = true;
             }
             if (any && b.size.y > 0.01f) go.transform.localScale *= height / b.size.y;
 

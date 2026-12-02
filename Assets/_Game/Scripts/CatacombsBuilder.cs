@@ -137,7 +137,7 @@ namespace CatacombsDescent
                 if (scatterProps)
                     PropScatterer.Scatter(levelGo.transform, result, seed,
                         cellSize, wallHeight, crawlHeight,
-                        boneMaterial, rockMaterial, candleMaterial);
+                        rockMaterial, candleMaterial);
 
                 // World-space entrance/exit for shaft linking + spawn.
                 Vector3 entranceWorld = CellToWorld(result.Entrance, levelTopY);
@@ -209,7 +209,7 @@ namespace CatacombsDescent
             if (scatterProps)
                 PropScatterer.Scatter(lref.Go.transform, result, subSeed,
                     cellSize, wallHeight, crawlHeight,
-                    boneMaterial, rockMaterial, candleMaterial);
+                    rockMaterial, candleMaterial);
 
             lref.Result = result;
             lref.EntranceWorld = CellToWorld(result.Entrance, lref.TopY);

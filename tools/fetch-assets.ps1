@@ -1,4 +1,4 @@
-# Downloads the CC0 texture sets listed in tools/assets.json (idempotent). Credits: CREDITS.md.
+﻿# Downloads the CC0 textures and models listed in tools/assets.json (idempotent). Credits: CREDITS.md.
 # Files are renamed to <name>_Color.jpg, _NormalGL, _AmbientOcclusion, _Roughness
 # so CatacombsSceneGenerator.BuildMaterial loads them without changes.
 #   .\tools\fetch-assets.ps1
@@ -22,6 +22,21 @@ foreach ($tex in $manifest.textures) {
         if (Test-Path $out) { continue }
         Invoke-WebRequest $url -OutFile $out -UseBasicParsing
         Write-Host "descargado $($tex.name)$($maps[$key])"
+    }
+}
+
+# Models: the 1k FBX plus every texture it references (relative paths kept).
+foreach ($model in $manifest.models) {
+    $dir = Join-Path $project "Assets\_Game\Models\$($model.name)"
+    New-Item -ItemType Directory -Force $dir | Out-Null
+    $fbx = (Invoke-RestMethod "https://api.polyhaven.com/files/$($model.name)").fbx.'1k'.fbx
+    $main = Join-Path $dir "$($model.name).fbx"
+    if (-not (Test-Path $main)) { Invoke-WebRequest $fbx.url -OutFile $main -UseBasicParsing; Write-Host "descargado $($model.name).fbx" }
+    foreach ($inc in $fbx.include.PSObject.Properties) {
+        $out = Join-Path $dir $inc.Name
+        if (Test-Path $out) { continue }
+        New-Item -ItemType Directory -Force (Split-Path $out) | Out-Null
+        Invoke-WebRequest $inc.Value.url -OutFile $out -UseBasicParsing
     }
 }
 

@@ -29,8 +29,13 @@ namespace CatacombsDescent
     {
         public const int SlotCount = 3;
 
-        /// <summary>Slot used by the current run (0..2).</summary>
+        /// <summary>Hidden fourth slot used by ATAJOS (demo runs), so the player's slots stay untouched.</summary>
+        public const int DemoSlot = SlotCount;
+
+        /// <summary>Slot used by the current run (0..2, or <see cref="DemoSlot"/>).</summary>
         public static int ActiveSlot { get; set; }
+
+        public static bool IsDemo => ActiveSlot == DemoSlot;
 
         /// <summary>Save to apply when the reloaded scene starts, or null for a fresh run.</summary>
         public static SaveData Pending { get; set; }

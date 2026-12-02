@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.AI;
 using CatacombsDescent.Generation;
 
@@ -44,6 +44,8 @@ namespace CatacombsDescent
         CrouchHide _crouch;
         Camera _cam;
         AudioSource _voice;
+        AudioLowPassFilter _muffle;
+        float _baseVolume = 0.5f;
         Vector3 _lastSeen;
         float _think, _stateTime, _lastSeenTime, _litTime, _rise;
 
@@ -66,6 +68,7 @@ namespace CatacombsDescent
             _voice.maxDistance = 20f;
             _voice.pitch = Random.Range(0.8f, 1.05f);
             _voice.volume = 0.5f;
+            _muffle = gameObject.AddComponent<AudioLowPassFilter>();
             // Recorded groans come in bursts; without them, the synthesised growl loops.
             _recorded = SoundBank.Get(SoundBank.Zombie).Length > 0;
             if (!_recorded) { _voice.clip = GameAudio.GrowlClip; _voice.loop = true; }
@@ -113,6 +116,7 @@ namespace CatacombsDescent
             _think = 0.15f;
 
             bool sees = CanSeePlayer();
+            Occlude();
             if (sees) { _lastSeen = _player.position; _lastSeenTime = Time.time; }
 
             switch (Current)
@@ -159,7 +163,7 @@ namespace CatacombsDescent
                 case State.Search: _agent.speed = investigateSpeed; _agent.SetDestination(_lastSeen); break;
                 case State.Chase:
                     _agent.speed = chaseSpeed;
-                    _voice.volume = 0.9f;
+                    _baseVolume = 0.9f;
                     if (prev != State.Chase && prev != State.Stunned)
                     {
                         // Spotted: a stinger and a flinch of the camera, so you know it's coming.
@@ -168,7 +172,7 @@ namespace CatacombsDescent
                     }
                     break;
             }
-            if (s != State.Chase) _voice.volume = 0.5f;
+            if (s != State.Chase) _baseVolume = 0.5f;
         }
 
         void OnNoise(Vector3 pos, float radius)
@@ -179,6 +183,19 @@ namespace CatacombsDescent
             _lastSeen = pos;
             Enter(State.Investigate);
             if (_agent.isOnNavMesh) _agent.SetDestination(pos);
+        }
+
+        /// <summary>
+        /// Stone between you and it muffles the groan (low-pass, quieter), so a
+        /// zombie behind a wall sounds behind a wall instead of beside you.
+        /// </summary>
+        void Occlude()
+        {
+            if (_cam == null) return;
+            bool blocked = Physics.Linecast(Head, _cam.transform.position, out var hit, ~0, QueryTriggerInteraction.Ignore)
+                           && !hit.transform.IsChildOf(_player);
+            _muffle.cutoffFrequency = Mathf.Lerp(_muffle.cutoffFrequency, blocked ? 900f : 22000f, 0.5f);
+            _voice.volume = Mathf.Lerp(_voice.volume, _baseVolume * (blocked ? 0.45f : 1f), 0.5f);
         }
 
         bool CanSeePlayer()

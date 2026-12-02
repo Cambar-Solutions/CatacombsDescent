@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.SceneManagement;
 
 namespace CatacombsDescent
@@ -116,7 +116,7 @@ namespace CatacombsDescent
             }
         }
 
-        enum MenuPage { Main, NewGameSlots, ContinueSlots, Options }
+        enum MenuPage { Main, NewGameSlots, ContinueSlots, Options, Shortcuts }
         MenuPage _page = MenuPage.Main;
         MenuPage _optionsReturn = MenuPage.Main;
 
@@ -199,8 +199,13 @@ namespace CatacombsDescent
                 case MenuPage.Main:
                     if (Button(cx, ref y, "NUEVA PARTIDA")) _page = MenuPage.NewGameSlots;
                     if (SaveSystem.AnyExists() && Button(cx, ref y, "CONTINUAR")) _page = MenuPage.ContinueSlots;
+                    if (Button(cx, ref y, "ATAJOS")) _page = MenuPage.Shortcuts;
                     if (Button(cx, ref y, "OPCIONES")) { _optionsReturn = MenuPage.Main; _page = MenuPage.Options; }
                     if (Button(cx, ref y, "SALIR")) Quit();
+                    break;
+
+                case MenuPage.Shortcuts:
+                    DrawShortcuts(cx);
                     break;
 
                 case MenuPage.Options:
@@ -239,6 +244,48 @@ namespace CatacombsDescent
             }
         }
 
+        /// <summary>
+        /// ATAJOS: start directly at any level (for demos and the project defence).
+        /// Runs in a hidden slot so real saves are never overwritten; in these runs
+        /// the pause menu offers SALTAR NIVEL.
+        /// </summary>
+        void DrawShortcuts(float cx)
+        {
+            var builder = FindAnyObjectByType<CatacombsBuilder>();
+            int count = builder != null ? builder.Levels.Count : 0;
+            float y = Screen.height * 0.37f;
+            for (int i = 0; i < count; i++)
+                if (WideButton(cx, ref y, $"NIVEL {i + 1}: {LevelNames.Get(builder.Levels[i].Zone).ToUpper()}"))
+                    StartAtLevel(builder, i);
+            if (Button(cx, ref y, "VOLVER")) _page = MenuPage.Main;
+            GUI.Label(new Rect(cx - 460f, y, 920f, 40f),
+                "Modo demostración: no toca tus partidas. En pausa podrás saltar al siguiente nivel.", _body);
+        }
+
+        static void StartAtLevel(CatacombsBuilder builder, int level)
+        {
+            var data = new SaveData
+            {
+                level = level,
+                difficulty = (int)GameSettings.Current,
+                zoneName = LevelNames.Get(builder.Levels[level].Zone)
+            };
+            SaveSystem.Save(SaveSystem.DemoSlot, data);
+            ContinueFrom(SaveSystem.DemoSlot, data);
+        }
+
+        /// <summary>Demo shortcut: finish this level and go down, or end the game on the last one.</summary>
+        static void SkipLevel(GameManager gm)
+        {
+            var builder = FindAnyObjectByType<CatacombsBuilder>();
+            var player = GameObject.FindWithTag("Player");
+            if (builder == null || player == null) return;
+            int level = Missions.CurrentLevel;
+            gm.ResumeGame();
+            if (level + 1 < builder.Levels.Count) DescentHatch.GoDown(builder, level, player.transform);
+            else gm.TriggerVictory();
+        }
+
         bool WideButton(float centerX, ref float y, string label)
         {
             const float w = 640f, h = 56f, gap = 14f;
@@ -256,6 +303,7 @@ namespace CatacombsDescent
             float y = Screen.height * 0.50f;
             if (_page == MenuPage.Options) { DrawOptions(); return; }
             if (Button(cx, ref y, "REANUDAR")) gm.ResumeGame();
+            if (SaveSystem.IsDemo && Button(cx, ref y, IsLastLevel() ? "IR AL FINAL" : "SALTAR NIVEL")) SkipLevel(gm);
             if (Button(cx, ref y, "REINICIAR NIVEL"))
             {
                 if (SaveSystem.Exists(SaveSystem.ActiveSlot)) ContinueFrom(SaveSystem.ActiveSlot, SaveSystem.Load(SaveSystem.ActiveSlot));
@@ -263,6 +311,12 @@ namespace CatacombsDescent
             }
             if (Button(cx, ref y, "OPCIONES")) { _optionsReturn = MenuPage.Main; _page = MenuPage.Options; }
             if (Button(cx, ref y, "SALIR AL MENU")) RestartToMenu(gm);
+        }
+
+        static bool IsLastLevel()
+        {
+            var builder = FindAnyObjectByType<CatacombsBuilder>();
+            return builder != null && Missions.CurrentLevel >= builder.Levels.Count - 1;
         }
 
         void DrawGameOver(GameManager gm)

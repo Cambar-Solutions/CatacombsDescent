@@ -29,11 +29,20 @@ namespace CatacombsDescent
             if (locked) { HudMessage.Show(lockedHint, 5f); return; }
             if (builder == null || fromLevel + 1 >= builder.Levels.Count) return;
             _busy = true;
+            GoDown(builder, fromLevel, who.transform);
+        }
+
+        /// <summary>
+        /// Finish <paramref name="fromLevel"/> and drop the player into the next
+        /// one (also used by the ATAJOS demo shortcut in the pause menu).
+        /// </summary>
+        public static void GoDown(CatacombsBuilder builder, int fromLevel, Transform player)
+        {
             var m = Missions.For(fromLevel);
             m.Progress(m.Descend);
             // Host the sequence on HudMessage: this hatch's level may regenerate
             // (and destroy it) as soon as the player lands below.
-            HudMessage.Run(Descend(builder, fromLevel + 1, who.transform));
+            HudMessage.Run(Descend(builder, fromLevel + 1, player));
         }
 
         static IEnumerator Descend(CatacombsBuilder builder, int toLevel, Transform player)

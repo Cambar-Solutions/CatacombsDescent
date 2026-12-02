@@ -62,6 +62,8 @@ namespace CatacombsDescent
                 player.AddComponent<ScareDirector>();
             if (FindAnyObjectByType<ObjectiveHud>() == null)
                 gameObject.AddComponent<ObjectiveHud>();
+            if (FindAnyObjectByType<Minimap>() == null)
+                gameObject.AddComponent<Minimap>();
             if (FindAnyObjectByType<SanityEffects>() == null)
                 gameObject.AddComponent<SanityEffects>();
 

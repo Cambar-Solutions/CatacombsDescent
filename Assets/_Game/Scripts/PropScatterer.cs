@@ -1,23 +1,24 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 using CatacombsDescent.Generation;
 
 namespace CatacombsDescent
 {
     /// <summary>
-    /// Scatters procedural detail props across a generated level to sell the
-    /// catacombs mood: bone piles and skulls (Paris catacombs), candles that emit
-    /// warm light, stone columns and rubble. Placement is seed-driven and biased
-    /// by zone, so each descent looks hand-dressed without any manual work.
+    /// Dresses a generated level so it reads as an abandoned quarry-turned-ossuary:
+    /// brass candleholders with live flames, fallen rock, the quarrymen's old
+    /// crates and oil barrels (the lamp refills), stone columns in chambers.
     ///
-    /// Props are built from Unity primitives (no external art) and combined under
-    /// one parent per level. This is map dressing only — no gameplay behaviour.
+    /// Models are Poly Haven CC0 prefabs in <c>Resources/Props</c> (built by
+    /// <c>Editor/PropLibraryBuilder</c>); each spawner falls back to a primitive
+    /// if its prefab is missing. Solid props hug a wall and take one cell each,
+    /// so a 2 m corridor always keeps a 1.3 m lane for the player and the zombies.
     /// </summary>
     public static class PropScatterer
     {
         public struct Palette
         {
-            public float boneDensity;   // piles per 100 cells
+            public float crateDensity;  // per 100 cells
             public float candleDensity;
             public float columnChance;  // per chamber
             public float rubbleDensity;
@@ -28,26 +29,28 @@ namespace CatacombsDescent
             switch (zone)
             {
                 case ZoneKind.UpperCatacombs:
-                    return new Palette { boneDensity = 6f, candleDensity = 1.2f, columnChance = 0.3f, rubbleDensity = 1.5f };
+                    return new Palette { crateDensity = 2.5f, candleDensity = 1.2f, columnChance = 0.3f, rubbleDensity = 2f };
                 case ZoneKind.FlamelChamber:
-                    return new Palette { boneDensity = 2f, candleDensity = 2.5f, columnChance = 0.9f, rubbleDensity = 0.5f };
+                    return new Palette { crateDensity = 1.5f, candleDensity = 2.5f, columnChance = 0.9f, rubbleDensity = 0.8f };
                 case ZoneKind.NarrowPassage:
-                    return new Palette { boneDensity = 8f, candleDensity = 0.3f, columnChance = 0f, rubbleDensity = 3f };
+                    return new Palette { crateDensity = 0.8f, candleDensity = 0.4f, columnChance = 0f, rubbleDensity = 4f };
                 case ZoneKind.FloodedGallery:
-                    return new Palette { boneDensity = 3f, candleDensity = 0.6f, columnChance = 0.4f, rubbleDensity = 2f };
+                    return new Palette { crateDensity = 1.5f, candleDensity = 0.6f, columnChance = 0.4f, rubbleDensity = 2.5f };
                 case ZoneKind.InfernalLevels:
-                    return new Palette { boneDensity = 5f, candleDensity = 1.8f, columnChance = 0.6f, rubbleDensity = 2.5f };
+                    return new Palette { crateDensity = 1f, candleDensity = 1.8f, columnChance = 0.6f, rubbleDensity = 3f };
                 case ZoneKind.TheBottom:
-                    return new Palette { boneDensity = 2f, candleDensity = 4f, columnChance = 0f, rubbleDensity = 0.5f };
+                    return new Palette { crateDensity = 0.5f, candleDensity = 4f, columnChance = 0f, rubbleDensity = 0.8f };
                 default:
-                    return new Palette { boneDensity = 2f, candleDensity = 1f, columnChance = 0.3f, rubbleDensity = 1.5f };
+                    return new Palette { crateDensity = 1.5f, candleDensity = 1f, columnChance = 0.3f, rubbleDensity = 2f };
             }
         }
+
+        static readonly Vector2Int[] Dirs = { Vector2Int.right, Vector2Int.left, Vector2Int.up, Vector2Int.down };
 
         public static void Scatter(
             Transform levelRoot, LevelResult level, int seed,
             float cellSize, float wallHeight, float crawlHeight,
-            Material boneMat, Material stoneMat, Material candleMat)
+            Material stoneMat, Material candleMat)
         {
             var rng = new RngXorShift(seed ^ (level.Depth * 0x51ED270B));
             var map = level.Map;
@@ -57,40 +60,39 @@ namespace CatacombsDescent
             props.transform.SetParent(levelRoot, false);
             var propsT = props.transform;
 
-            // Collect walkable cells once.
+            // Dry, full-height cells; the start and the way down stay clear.
             var floorCells = new List<Vector2Int>();
             for (int y = 0; y < map.Height; y++)
             for (int x = 0; x < map.Width; x++)
-                if (GridMap.IsWalkable(map[x, y]) && map[x, y] != Cell.Crawl)
-                    floorCells.Add(new Vector2Int(x, y));
-
+            {
+                var c = map[x, y];
+                if (c == Cell.Floor || c == Cell.Chamber) floorCells.Add(new Vector2Int(x, y));
+            }
             if (floorCells.Count == 0) return;
 
-            int cellCount = floorCells.Count;
-            int bonePiles = Mathf.RoundToInt(cellCount / 100f * pal.boneDensity);
-            int candles = Mathf.RoundToInt(cellCount / 100f * pal.candleDensity);
-            int rubble = Mathf.RoundToInt(cellCount / 100f * pal.rubbleDensity);
+            float per100 = floorCells.Count / 100f;
+            var solidTaken = new HashSet<Vector2Int>();
 
-            for (int i = 0; i < bonePiles; i++)
-                SpawnBonePile(propsT, RandomCell(rng, floorCells), cellSize, rng, boneMat);
-
-            for (int i = 0; i < candles; i++)
+            for (int i = Mathf.RoundToInt(per100 * pal.candleDensity); i > 0; i--)
                 SpawnCandle(propsT, RandomCell(rng, floorCells), cellSize, rng, candleMat);
 
-            for (int i = 0; i < rubble; i++)
+            for (int i = Mathf.RoundToInt(per100 * pal.rubbleDensity); i > 0; i--)
                 SpawnRubble(propsT, RandomCell(rng, floorCells), cellSize, rng, stoneMat);
 
-            // Oil flasks — refuel pickups. A handful per level.
-            int oilFlasks = Mathf.Clamp(Mathf.RoundToInt(cellCount / 100f * 1.2f), 2, 12);
-            for (int i = 0; i < oilFlasks; i++)
-                SpawnOil(propsT, RandomCell(rng, floorCells), cellSize, rng, candleMat);
+            for (int i = Mathf.RoundToInt(per100 * pal.crateDensity); i > 0; i--)
+                if (TryWallSpot(map, floorCells, rng, solidTaken, cellSize, out var pos, out var yaw))
+                    SpawnCrates(propsT, pos, yaw, rng);
 
-            // Columns in chambers (BSP rooms).
+            // Oil barrels: the only way to refuel, a handful per level.
+            int barrels = Mathf.Clamp(Mathf.RoundToInt(per100 * 0.8f), 2, 8);
+            for (int i = 0; i < barrels; i++)
+                if (TryWallSpot(map, floorCells, rng, solidTaken, cellSize, out var pos, out var yaw))
+                    SpawnOilBarrel(propsT, pos, yaw, candleMat);
+
             foreach (var room in level.Rooms)
             {
                 if (!rng.Chance(pal.columnChance)) continue;
-                int count = rng.Range(1, 5);
-                for (int i = 0; i < count; i++)
+                for (int i = rng.Range(1, 5); i > 0; i--)
                 {
                     int cx = room.X + rng.Range(1, Mathf.Max(2, room.W - 1));
                     int cy = room.Y + rng.Range(1, Mathf.Max(2, room.H - 1));
@@ -100,124 +102,191 @@ namespace CatacombsDescent
             }
         }
 
+        // ---------------- placement ----------------
+
         static Vector2Int RandomCell(RngXorShift rng, List<Vector2Int> cells)
             => cells[rng.Range(0, cells.Count)];
 
         static Vector3 CellCenter(Vector2Int c, float cellSize)
             => new Vector3((c.x + 0.5f) * cellSize, 0f, (c.y + 0.5f) * cellSize);
 
-        static void SpawnBonePile(Transform parent, Vector2Int cell, float cs, RngXorShift rng, Material mat)
+        /// <summary>
+        /// A free cell with rock on at least one side; returns a point pushed
+        /// against that wall and a yaw facing away from it.
+        /// </summary>
+        static bool TryWallSpot(GridMap map, List<Vector2Int> cells, RngXorShift rng,
+                                HashSet<Vector2Int> taken, float cs, out Vector3 pos, out float yaw)
         {
-            var pile = new GameObject("BonePile");
-            pile.transform.SetParent(parent, false);
-            pile.transform.localPosition = CellCenter(cell, cs) + new Vector3(rng.Range(-0.3f, 0.3f), 0f, rng.Range(-0.3f, 0.3f));
-
-            int bones = rng.Range(4, 10);
-            for (int i = 0; i < bones; i++)
+            for (int attempt = 0; attempt < 12; attempt++)
             {
-                var b = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-                b.name = "bone";
-                b.transform.SetParent(pile.transform, false);
-                b.transform.localPosition = new Vector3(rng.Range(-0.4f, 0.4f), 0.06f + rng.Range(0f, 0.1f), rng.Range(-0.4f, 0.4f));
-                float s = rng.Range(0.05f, 0.12f);
-                b.transform.localScale = new Vector3(s, rng.Range(0.15f, 0.35f), s);
-                b.transform.localRotation = Quaternion.Euler(rng.Range(60f, 120f), rng.Range(0f, 360f), rng.Range(0f, 360f));
-                if (mat) b.GetComponent<MeshRenderer>().sharedMaterial = mat;
-                Object.DestroyImmediate(b.GetComponent<Collider>());
+                var c = RandomCell(rng, cells);
+                if (taken.Contains(c)) continue;
+                int start = rng.Range(0, 4);
+                for (int k = 0; k < 4; k++)
+                {
+                    var d = Dirs[(start + k) % 4];
+                    if (map.IsWalkable(c.x + d.x, c.y + d.y)) continue;
+                    taken.Add(c);
+                    pos = CellCenter(c, cs) + new Vector3(d.x, 0f, d.y) * (cs * 0.5f - 0.38f)
+                        + new Vector3(d.y, 0f, d.x) * rng.Range(-0.4f, 0.4f);
+                    yaw = Mathf.Atan2(-d.x, -d.y) * Mathf.Rad2Deg;
+                    return true;
+                }
             }
-            // a skull on top
-            var skull = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            skull.name = "skull";
-            skull.transform.SetParent(pile.transform, false);
-            skull.transform.localPosition = new Vector3(rng.Range(-0.2f, 0.2f), 0.18f, rng.Range(-0.2f, 0.2f));
-            skull.transform.localScale = Vector3.one * rng.Range(0.14f, 0.2f);
-            if (mat) skull.GetComponent<MeshRenderer>().sharedMaterial = mat;
-            Object.DestroyImmediate(skull.GetComponent<Collider>());
+            pos = default; yaw = 0f;
+            return false;
         }
+
+        static GameObject Prop(string name, Transform parent, Vector3 localPos, float yaw, float scale = 1f)
+        {
+            var prefab = Resources.Load<GameObject>("Props/" + name);
+            if (prefab == null) return null;
+            var go = Object.Instantiate(prefab, parent, false);
+            go.name = name;
+            go.transform.localPosition = localPos;
+            go.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            go.transform.localScale = Vector3.one * scale;
+            return go;
+        }
+
+        static GameObject Primitive(PrimitiveType type, string name, Transform parent, Vector3 pos, Vector3 scale, Material mat)
+        {
+            var go = GameObject.CreatePrimitive(type);
+            go.name = name;
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = pos;
+            go.transform.localScale = scale;
+            if (mat) go.GetComponent<MeshRenderer>().sharedMaterial = mat;
+            return go;
+        }
+
+        static void AddBoxCollider(GameObject go)
+        {
+            var rs = go.GetComponentsInChildren<Renderer>();
+            if (rs.Length == 0) return;
+            var b = rs[0].bounds;
+            foreach (var r in rs) b.Encapsulate(r.bounds);
+            var box = go.AddComponent<BoxCollider>();
+            box.center = go.transform.InverseTransformPoint(b.center);
+            var s = go.transform.lossyScale;
+            box.size = new Vector3(b.size.x / s.x, b.size.y / s.y, b.size.z / s.z);
+        }
+
+        // ---------------- spawners ----------------
 
         static void SpawnCandle(Transform parent, Vector2Int cell, float cs, RngXorShift rng, Material mat)
         {
-            var candle = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            candle.name = "Candle";
-            candle.transform.SetParent(parent, false);
-            candle.transform.localPosition = CellCenter(cell, cs) + new Vector3(rng.Range(-0.35f, 0.35f), 0.12f, rng.Range(-0.35f, 0.35f));
-            candle.transform.localScale = new Vector3(0.06f, rng.Range(0.1f, 0.22f), 0.06f);
-            if (mat) candle.GetComponent<MeshRenderer>().sharedMaterial = mat;
-            Object.DestroyImmediate(candle.GetComponent<Collider>());
+            var pos = CellCenter(cell, cs) + new Vector3(rng.Range(-0.6f, 0.6f), 0f, rng.Range(-0.6f, 0.6f));
+            var holder = Prop("brass_candleholders", parent, pos, rng.Range(0f, 360f));
+            Transform flame = null;
+            float top;
+            if (holder != null)
+            {
+                // The model ships three holders side by side: keep one, centred.
+                int keep = rng.Range(0, holder.transform.GetChild(0).childCount);
+                var set = holder.transform.GetChild(0);
+                for (int i = set.childCount - 1; i >= 0; i--)
+                    if (i != keep) Object.DestroyImmediate(set.GetChild(i).gameObject);
+                var b = RendererBounds(holder);
+                holder.transform.position += new Vector3(holder.transform.position.x - b.center.x, 0f,
+                                                         holder.transform.position.z - b.center.z);
+                top = RendererBounds(holder).max.y - holder.transform.position.y;
+            }
+            else
+            {
+                holder = Primitive(PrimitiveType.Cylinder, "Candle", parent, pos + Vector3.up * 0.12f,
+                                   new Vector3(0.06f, rng.Range(0.1f, 0.22f), 0.06f), mat);
+                Object.DestroyImmediate(holder.GetComponent<Collider>());
+                top = holder.transform.localScale.y * 2f;
+                var f = Primitive(PrimitiveType.Sphere, "Flame", parent, pos + Vector3.up * (top + 0.04f),
+                                  new Vector3(0.025f, 0.06f, 0.025f), Resources.Load<Material>("Mat_Flame"));
+                f.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                Object.DestroyImmediate(f.GetComponent<Collider>());
+                f.transform.SetParent(holder.transform, true);
+                flame = f.transform;
+            }
 
             var lightGo = new GameObject("CandleLight");
-            lightGo.transform.SetParent(candle.transform, false);
-            lightGo.transform.localPosition = new Vector3(0f, 2f, 0f);
+            lightGo.transform.SetParent(holder.transform, false);
+            lightGo.transform.position = holder.transform.position + Vector3.up * (top + 0.1f);
             var l = lightGo.AddComponent<Light>();
             l.type = LightType.Point;
             l.color = new Color(1f, 0.6f, 0.25f);
-            l.range = rng.Range(1.6f, 2.4f);       // tight pool — a candle, not a lamp
-            l.intensity = rng.Range(0.5f, 0.9f);   // faint; your torch is the real light
+            l.range = rng.Range(1.8f, 2.6f);      // a candle's pool, not a lamp
+            l.intensity = rng.Range(0.5f, 0.9f);
             l.shadows = LightShadows.None;
 
-            // A small flame on the wick, flickering with its light.
-            var flameMat = Resources.Load<Material>("Mat_Flame");
-            var flame = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            flame.name = "Flame";
-            flame.transform.SetParent(candle.transform, false);
-            flame.transform.localPosition = new Vector3(0f, 1.25f, 0f);
-            // Undo the candle's thin non-uniform scale so the flame keeps its shape.
-            var cs3 = candle.transform.localScale;
-            flame.transform.localScale = new Vector3(0.025f / cs3.x, 0.06f / cs3.y, 0.025f / cs3.z);
-            if (flameMat) flame.GetComponent<MeshRenderer>().sharedMaterial = flameMat;
-            flame.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            Object.DestroyImmediate(flame.GetComponent<Collider>());
-
-            var flicker = candle.AddComponent<CandleFlicker>();
+            var flicker = holder.AddComponent<CandleFlicker>();
             flicker.flameLight = l;
-            flicker.flame = flame.transform;
+            flicker.flame = flame;
+        }
+
+        static Bounds RendererBounds(GameObject go)
+        {
+            var rs = go.GetComponentsInChildren<Renderer>();
+            var b = rs[0].bounds;
+            foreach (var r in rs) b.Encapsulate(r.bounds);
+            return b;
         }
 
         static void SpawnRubble(Transform parent, Vector2Int cell, float cs, RngXorShift rng, Material mat)
         {
-            var r = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            r.name = "Rubble";
-            r.transform.SetParent(parent, false);
-            r.transform.localPosition = CellCenter(cell, cs) + new Vector3(rng.Range(-0.4f, 0.4f), 0.08f, rng.Range(-0.4f, 0.4f));
-            r.transform.localScale = new Vector3(rng.Range(0.15f, 0.45f), rng.Range(0.1f, 0.3f), rng.Range(0.15f, 0.45f));
-            r.transform.localRotation = Quaternion.Euler(rng.Range(-15f, 15f), rng.Range(0f, 360f), rng.Range(-15f, 15f));
-            if (mat) r.GetComponent<MeshRenderer>().sharedMaterial = mat;
-            Object.DestroyImmediate(r.GetComponent<Collider>());
+            // A small heap: one big stone and a couple of chips around it.
+            var center = CellCenter(cell, cs) + new Vector3(rng.Range(-0.5f, 0.5f), 0f, rng.Range(-0.5f, 0.5f));
+            int stones = rng.Range(1, 4);
+            for (int i = 0; i < stones; i++)
+            {
+                float s = i == 0 ? rng.Range(0.5f, 0.9f) : rng.Range(0.2f, 0.45f);
+                var p = center + (i == 0 ? Vector3.zero : new Vector3(rng.Range(-0.35f, 0.35f), 0f, rng.Range(-0.35f, 0.35f)));
+                var rock = Prop("rock_07", parent, p, rng.Range(0f, 360f), s);
+                if (rock == null)
+                {
+                    rock = Primitive(PrimitiveType.Cube, "Rubble", parent, p + Vector3.up * 0.08f,
+                                     new Vector3(rng.Range(0.15f, 0.4f), rng.Range(0.1f, 0.25f), rng.Range(0.15f, 0.4f)) * s, mat);
+                    Object.DestroyImmediate(rock.GetComponent<Collider>());
+                }
+                rock.transform.localRotation *= Quaternion.Euler(rng.Range(-12f, 12f), 0f, rng.Range(-12f, 12f));
+            }
         }
 
-        static void SpawnOil(Transform parent, Vector2Int cell, float cs, RngXorShift rng, Material mat)
+        static void SpawnCrates(Transform parent, Vector3 pos, float yaw, RngXorShift rng)
         {
-            // Flask body (a small amber cube) + glow so the player spots it.
-            var flask = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            flask.name = "OilPickup";
-            flask.transform.SetParent(parent, false);
-            flask.transform.localPosition = CellCenter(cell, cs) + new Vector3(rng.Range(-0.3f, 0.3f), 0.35f, rng.Range(-0.3f, 0.3f));
-            flask.transform.localScale = new Vector3(0.18f, 0.26f, 0.18f);
-            flask.transform.localRotation = Quaternion.Euler(0f, rng.Range(0f, 360f), 0f);
-            if (mat) flask.GetComponent<MeshRenderer>().sharedMaterial = mat;
-            Object.DestroyImmediate(flask.GetComponent<Collider>());
+            var crate = Prop("wooden_crate_01", parent, pos, yaw + rng.Range(-15f, 15f), rng.Range(0.85f, 1.05f));
+            if (crate == null) return;
+            AddBoxCollider(crate);
+            if (rng.Chance(0.35f)) // a second one stacked, slightly askew
+            {
+                var top = Prop("wooden_crate_01", crate.transform, new Vector3(0f, 0.6f, 0f), rng.Range(-25f, 25f), 0.85f);
+                if (top != null) top.transform.localPosition += new Vector3(rng.Range(-0.06f, 0.06f), 0f, rng.Range(-0.06f, 0.06f));
+            }
+        }
 
+        static void SpawnOilBarrel(Transform parent, Vector3 pos, float yaw, Material fallback)
+        {
+            var barrel = Prop("wine_barrel_01", parent, pos, yaw);
+            if (barrel == null)
+            {
+                barrel = Primitive(PrimitiveType.Cylinder, "wine_barrel_01", parent, pos + Vector3.up * 0.5f,
+                                   new Vector3(0.6f, 0.5f, 0.6f), fallback);
+            }
+            else AddBoxCollider(barrel);
+
+            // A faint amber glow from the oil-soaked rim so the player can spot it.
             var glowGo = new GameObject("OilGlow");
-            glowGo.transform.SetParent(flask.transform, false);
-            glowGo.transform.localPosition = Vector3.zero;
+            glowGo.transform.SetParent(barrel.transform, false);
+            glowGo.transform.localPosition = new Vector3(0f, 1.2f, 0f);
             var l = glowGo.AddComponent<Light>();
             l.type = LightType.Point;
-            l.color = new Color(1f, 0.75f, 0.35f);
-            l.range = 4f;
-            l.intensity = 1.6f;
+            l.color = new Color(1f, 0.7f, 0.3f);
+            l.range = 3.5f;
+            l.intensity = 1.2f;
             l.shadows = LightShadows.None;
 
-            flask.AddComponent<OilPickup>();
+            barrel.AddComponent<OilBarrel>().glow = l;
         }
 
         static void SpawnColumn(Transform parent, Vector2Int cell, float cs, float height, Material mat)
-        {
-            var col = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            col.name = "Column";
-            col.transform.SetParent(parent, false);
-            col.transform.localPosition = CellCenter(cell, cs) + new Vector3(0f, height * 0.5f, 0f);
-            col.transform.localScale = new Vector3(cs * 0.35f, height * 0.5f, cs * 0.35f);
-            if (mat) col.GetComponent<MeshRenderer>().sharedMaterial = mat;
-        }
+            => Primitive(PrimitiveType.Cylinder, "Column", parent, CellCenter(cell, cs) + new Vector3(0f, height * 0.5f, 0f),
+                         new Vector3(cs * 0.35f, height * 0.5f, cs * 0.35f), mat);
     }
 }

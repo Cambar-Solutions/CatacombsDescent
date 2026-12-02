@@ -13,7 +13,9 @@ Todo en `Assets/_Game/`. Namespace `CatacombsDescent`. Sin assets externos salvo
 |---|---|
 | Geometría de niveles, agua, pozos, derrumbes, `Protected`, `WouldCutOffExit` | `Scripts/CatacombsBuilder.cs` |
 | Planos por zona (`ZoneKind`, `Cell`) | `Scripts/Generation/LevelGenerator.cs`, `GridMap.cs` |
-| Decoración (huesos, velas con llama/parpadeo, escombro, columnas) | `Scripts/PropScatterer.cs`; `CandleFlicker`/`LampDust` en `Systems/Atmosphere.cs` |
+| Decoración (candelabros con llama, rocas, cajas, barriles de aceite, columnas) | `Scripts/PropScatterer.cs` (prefabs CC0 en `Resources/Props`, armados por `Editor/PropLibraryBuilder.cs`); `CandleFlicker` en `Systems/` |
+| Minimapa circular (gira con el jugador, solo lo explorado, tecla M) | `Systems/Minimap.cs` |
+| ATAJOS (empezar en cualquier nivel, SALTAR NIVEL en pausa; ranura oculta `SaveSystem.DemoSlot`) | `Systems/GameUI.cs` (`DrawShortcuts`, `SkipLevel`), `DescentHatch.GoDown` |
 | Materiales / texturas / niebla / luz de linterna | `Editor/CatacombsSceneGenerator.cs` (regenerar escena: `tools\unity.ps1 scene`) |
 | Textura de osario (huesos y cráneos) | `Editor/OssuaryTexture.cs` (se hornea si faltan los PNG en `Textures/Ossuary`) |
 | Texturas CC0 descargadas | `tools/assets.json` + `tools/fetch-assets.ps1` (genera `CREDITS.md`) |
@@ -30,7 +32,7 @@ Todo en `Assets/_Game/`. Namespace `CatacombsDescent`. Sin assets externos salvo
 | Laberinto, zonas, rejas, nichos | `Generation/MazeCarver.cs`, `Generation/LevelGenerator.cs` (opciones por zona); `Interaction/IronGate.cs` |
 | Misiones por nivel, diario, HUD de objetivo | `Missions/MissionDirector.cs` (qué pide cada nivel), `Missions/Missions.cs`, `Interaction/Journal.cs`, `Missions/ObjectiveHud.cs` |
 | Cordura (lógica / efectos URP) | `Systems/SanitySystem.cs` / `Systems/SanityEffects.cs` + `Resources/SanityVolumeProfile.asset` |
-| Linterna, aceite, `Snuff` | `Scripts/OilLamp.cs`, `OilPickup.cs`, `LampHud.cs` |
+| Linterna, aceite (barril con E, usos limitados), `Snuff` | `Scripts/OilLamp.cs`, `OilBarrel.cs`, `LampHud.cs` |
 | Movimiento, `frozen`, `pitchLimit`, `canSprint` | `Scripts/CreativePlayer.cs`; postura `Systems/CrouchHide.cs`; `Systems/Stamina.cs` |
 | Head-bob / `CameraFeel.Shake` | `Systems/CameraFeel.cs` |
 | Audio (`GameAudio.Sting/Scream/Rumble/At`, pasos, respiración, ambiente, lamentos, música) | `Systems/GameAudio.cs`; grabaciones en `Resources/Audio/<grupo>` vía `Systems/SoundBank.cs` (`tools/fetch-sounds.ps1`, créditos en `CREDITS.md`) |
