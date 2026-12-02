@@ -256,6 +256,11 @@ namespace CatacombsDescent
             float y = Screen.height * 0.50f;
             if (_page == MenuPage.Options) { DrawOptions(); return; }
             if (Button(cx, ref y, "REANUDAR")) gm.ResumeGame();
+            if (Button(cx, ref y, "REINICIAR NIVEL"))
+            {
+                if (SaveSystem.Exists(SaveSystem.ActiveSlot)) ContinueFrom(SaveSystem.ActiveSlot, SaveSystem.Load(SaveSystem.ActiveSlot));
+                else StartNewGame(SaveSystem.ActiveSlot);
+            }
             if (Button(cx, ref y, "OPCIONES")) { _optionsReturn = MenuPage.Main; _page = MenuPage.Options; }
             if (Button(cx, ref y, "SALIR AL MENU")) RestartToMenu(gm);
         }
