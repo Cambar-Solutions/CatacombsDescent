@@ -619,7 +619,7 @@ def ctx_module(m):
             f'<p class="lede">{html.escape(m["sum"])}</p></header>{cards}</section>')
 
 
-def page(filename, title, kicker, intro, how, body, placeholder):
+def page(filename, title, kicker, intro, how, body, placeholder, quick=()):
     tabs = "".join(f'<a href="{href}"{" aria-current=\"page\"" if href == filename else ""}>{label}</a>' for href, label in TABS)
     search = (f'<label class="search"><span>Buscar</span><input type="search" class="q-input" '
               f'placeholder="{placeholder}" autocomplete="off"></label>')
@@ -647,7 +647,7 @@ def page(filename, title, kicker, intro, how, body, placeholder):
   <main>
     <details class="mobile-nav" id="mnav">
       <summary><span>Módulos</span><span class="cur" id="mcur"></span></summary>
-      {search}<ol id="mlist"></ol><div class="bar" aria-hidden="true"></div>
+      <ol id="mlist"></ol><div class="bar" aria-hidden="true"></div>
     </details>
     <p class="empty" id="empty" hidden>Nada coincide con esa búsqueda. Prueba con otra palabra.</p>
     {body}
@@ -655,6 +655,22 @@ def page(filename, title, kicker, intro, how, body, placeholder):
 </div>
 <footer>As Above, So Below: Descenso. Cambar Solutions. Unity 6 con URP. Generado con tools/make-manual.py desde el código del repositorio:
 <a href="https://github.com/Cambar-Solutions/CatacombsDescent">github.com/Cambar-Solutions/CatacombsDescent</a></footer>
+<button class="fab" type="button" aria-label="Buscar" aria-controls="sheet" aria-expanded="false">
+  <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+  <span class="fab-q" hidden></span>
+</button>
+<div class="sheet" id="sheet" role="dialog" aria-label="Buscar en el manual" hidden>
+  <div class="sheet-head">
+    <input type="search" class="q-input" placeholder="{placeholder}" autocomplete="off" enterkeyhint="search" aria-label="Buscar">
+    <button type="button" class="sheet-close" aria-label="Cerrar">Cerrar</button>
+  </div>
+  <p class="sheet-label">Búsquedas rápidas</p>
+  <div class="chips">{"".join(f'<button type="button" class="chip" data-q="{html.escape(q)}">{html.escape(q)}</button>' for q in quick)}</div>
+  <div class="sheet-actions">
+    <button type="button" class="sheet-clear">Limpiar</button>
+    <button type="button" class="sheet-go">Ver resultados</button>
+  </div>
+</div>
 <script>{JS}</script>
 </body>
 </html>
@@ -672,13 +688,15 @@ page("index.html", "As Above, So Below: Descenso", "Cómo funciona el código",
      f"{len(MODULES) + 1} módulos y {spec_count} piezas. Cada pieza trae la pregunta que te pueden hacer, "
      "la respuesta corta y el código real que la resuelve, con su archivo y sus líneas.",
      "Busca una palabra (por ejemplo <em>NavMesh</em>, <em>cordura</em> o <em>reja</em>) para ir directo a la respuesta.",
-     code_body, "NavMesh, reja, sonido…")
+     code_body, "NavMesh, reja, sonido…",
+     ["laberinto", "NavMesh", "zombi", "vista", "reja", "atanor", "cordura", "aceite", "sonido", "minimapa", "guardado", "deltaTime"])
 
 ctx_count = sum(len(m["cards"]) for m in CONTEXT)
 page("contexto.html", "As Above, So Below: Descenso", "Contexto del juego",
      "La historia, los niveles, los enemigos, la ficha técnica, los números clave y lo que hay que tener en cuenta antes de la defensa.",
      "Busca una palabra (por ejemplo <em>Reflejo</em>, <em>semilla</em> o <em>licencia</em>).",
-     "".join(ctx_module(m) for m in CONTEXT), "Reflejo, semilla, licencia…")
+     "".join(ctx_module(m) for m in CONTEXT), "Reflejo, semilla, licencia…",
+     ["historia", "niveles", "Reflejo", "Ardiente", "Unity", "semilla", "zombis", "licencia", "rendimiento", "ejecutar"])
 
 for w in WARN:
     print("AVISO:", w)

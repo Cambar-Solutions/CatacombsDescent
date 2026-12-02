@@ -64,3 +64,63 @@ inputs.forEach(inp => inp.addEventListener("input", () => {
   filter(inp.value);
 }));
 update();
+
+// Floating search for phones: bottom sheet, quick-search chips, live result count.
+const fab = document.querySelector(".fab");
+const sheet = document.getElementById("sheet");
+if (fab && sheet) {
+  const sheetInput = sheet.querySelector(".q-input");
+  const go = sheet.querySelector(".sheet-go");
+  const chips = [...sheet.querySelectorAll(".chip")];
+  const fabQ = fab.querySelector(".fab-q");
+  let backdrop = null;
+  const visible = () => document.querySelectorAll(".spec:not(.off)").length;
+  const refresh = () => {
+    const q = sheetInput.value.trim();
+    const n = visible();
+    go.textContent = !q ? "Ver todo" : n === 0 ? "Sin resultados" : n === 1 ? "Ver 1 resultado" : `Ver ${n} resultados`;
+    go.disabled = q && n === 0;
+    chips.forEach(c => c.setAttribute("aria-pressed", String(norm(c.dataset.q) === norm(q))));
+    fabQ.hidden = !q;
+    fabQ.textContent = q;
+    fab.setAttribute("aria-label", q ? `Buscar (filtrando: ${q})` : "Buscar");
+  };
+  const setQuery = q => {
+    inputs.forEach(i => { i.value = q; });
+    filter(q);
+    refresh();
+  };
+  const open = () => {
+    sheet.hidden = false;
+    fab.setAttribute("aria-expanded", "true");
+    backdrop = document.createElement("div");
+    backdrop.className = "sheet-backdrop";
+    backdrop.addEventListener("click", close);
+    document.body.appendChild(backdrop);
+    refresh();
+    sheetInput.focus();
+  };
+  function close() {
+    sheet.hidden = true;
+    fab.setAttribute("aria-expanded", "false");
+    backdrop?.remove();
+    backdrop = null;
+    fab.focus();
+  }
+  const showResults = () => {
+    close();
+    const first = document.querySelector(".spec:not(.off)");
+    if (sheetInput.value.trim() && first) first.scrollIntoView({ block: "start" });
+  };
+  fab.addEventListener("click", () => (sheet.hidden ? open() : close()));
+  sheet.querySelector(".sheet-close").addEventListener("click", close);
+  sheet.querySelector(".sheet-clear").addEventListener("click", () => { setQuery(""); sheetInput.focus(); });
+  go.addEventListener("click", showResults);
+  chips.forEach(c => c.addEventListener("click", () => {
+    const same = norm(c.dataset.q) === norm(sheetInput.value);
+    setQuery(same ? "" : c.dataset.q);
+  }));
+  sheetInput.addEventListener("input", refresh);
+  sheetInput.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); if (!go.disabled) showResults(); } });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !sheet.hidden) close(); });
+}
