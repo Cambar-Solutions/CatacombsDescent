@@ -63,3 +63,6 @@ Mapa del código: [.kiro/steering/project-map.md](.kiro/steering/project-map.md)
 ## Equipo
 
 Erick Garcia Salgado · Isaac Jimenez Barcelata · Ximena Pulido Gutierrez · Angel Santiago Murga Arcos · Alicia Fernanda Ramirez Lopez · Jonathan Ocampo Flores
+
+## Manual técnico
+Abre `docs/manual/index.html` en el navegador: explica cada módulo del juego (método, por qué, cómo se implementa, archivos y recursos). Funciona en celular.

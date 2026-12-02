@@ -1,0 +1,823 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manual técnico · As Above, So Below: Descenso</title>
+<meta name="description" content="Cómo está construido el juego: módulos, métodos de Unity, archivos y recursos.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IM+Fell+English:ital@0;1&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --stone: #1d1813;
+    --stone-2: #26201a;
+    --stone-3: #332a21;
+    --bone: #e9dfca;
+    --bone-dim: #b3a790;
+    --lamp: #e0a44a;
+    --verdigris: #86ad9b;
+    --ember: #c4553b;
+    --rule: #4a3d30;
+    --display: "IM Fell English", "Iowan Old Style", Georgia, serif;
+    --body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+    --mono: "JetBrains Mono", Consolas, monospace;
+    --measure: 68ch;
+    --rail: 15.5rem;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 1.5rem; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body {
+    margin: 0;
+    background: var(--stone);
+    color: var(--bone);
+    font: 400 1.0625rem/1.62 var(--body);
+    -webkit-font-smoothing: antialiased;
+  }
+  img { max-width: 100%; display: block; }
+  a { color: var(--lamp); text-underline-offset: 0.18em; }
+  a:focus-visible, button:focus-visible, summary:focus-visible {
+    outline: 2px solid var(--lamp); outline-offset: 3px; border-radius: 2px;
+  }
+  code, .path { font-family: var(--mono); font-size: 0.86em; overflow-wrap: anywhere; }
+  code { color: var(--verdigris); }
+  h1, h2, h3 { font-family: var(--display); font-weight: 400; line-height: 1.12; margin: 0; }
+  p { margin: 0 0 1em; }
+
+  /* ---------- hero ---------- */
+  .hero {
+    position: relative;
+    min-height: min(92vh, 52rem);
+    display: grid;
+    align-items: end;
+    padding: 2rem clamp(1.25rem, 5vw, 4.5rem) clamp(2.5rem, 7vh, 5rem);
+    background:
+      radial-gradient(ellipse 65% 75% at 55% 50%, transparent 0%, rgba(29,24,19,.3) 55%, var(--stone) 100%),
+      linear-gradient(180deg, rgba(29,24,19,0) 0%, rgba(29,24,19,.35) 60%, var(--stone) 97%),
+      url("img/level0_UpperCatacombs.jpg") center 40% / cover no-repeat;
+  }
+  .hero h1 {
+    font-size: clamp(2.6rem, 7.5vw, 6.2rem);
+    max-width: 14ch;
+    letter-spacing: -0.01em;
+    text-shadow: 0 0 2.5rem rgba(224,164,74,.18);
+  }
+  .hero h1 i { display: block; font-size: 0.48em; color: var(--lamp); margin-top: 0.3em; }
+  .hero p {
+    max-width: 52ch;
+    margin-top: 1.4rem;
+    font-size: 1.12rem;
+    color: var(--bone);
+  }
+  .hero .how {
+    color: var(--bone-dim);
+    font-size: 0.98rem;
+    margin-top: 0.4rem;
+  }
+
+  /* ---------- layout ---------- */
+  .layout {
+    display: grid;
+    grid-template-columns: var(--rail) minmax(0, 1fr);
+    gap: clamp(2rem, 4vw, 4.5rem);
+    padding: 0 clamp(1.25rem, 5vw, 4.5rem) 6rem;
+  }
+
+  /* the depth gauge: the page is a shaft, every module a stop on the way down */
+  .gauge {
+    position: sticky;
+    top: 1.5rem;
+    align-self: start;
+    max-height: calc(100vh - 3rem);
+    overflow-y: auto;
+    padding: 0.5rem 0 1rem;
+  }
+  .gauge h2 { font-size: 1.25rem; color: var(--bone-dim); margin: 0 0 1rem 1.6rem; }
+  .gauge ol { list-style: none; margin: 0; padding: 0; }
+  .rail { position: relative; }
+  .rail::before, .gauge .fill {
+    content: ""; position: absolute; left: 0.45rem; top: 0.6rem; width: 2px;
+  }
+  .rail::before { bottom: 0.6rem; background: var(--rule); }
+  .gauge .fill {
+    height: var(--depth, 0%);
+    max-height: calc(100% - 1.2rem);
+    background: linear-gradient(var(--lamp), #a8742c);
+    box-shadow: 0 0 0.7rem rgba(224,164,74,.55);
+    transition: height .25s linear;
+  }
+  @media (prefers-reduced-motion: reduce) { .gauge .fill { transition: none; } }
+  .gauge li a {
+    display: grid;
+    grid-template-columns: 3.4rem 1fr;
+    gap: 0.4rem;
+    padding: 0.38rem 0 0.38rem 1.6rem;
+    position: relative;
+    color: var(--bone-dim);
+    text-decoration: none;
+    font-size: 0.93rem;
+    line-height: 1.3;
+  }
+  .gauge li a::before {
+    content: ""; position: absolute; left: 0.17rem; top: 0.72rem;
+    width: 0.6rem; height: 0.6rem; border-radius: 50%;
+    background: var(--stone); border: 2px solid var(--rule);
+  }
+  .gauge li a .m { font-family: var(--mono); font-size: 0.78rem; color: var(--rule); padding-top: 0.12rem; }
+  .gauge li a:hover { color: var(--bone); }
+  .gauge li a.passed::before { border-color: #a8742c; background: #a8742c; }
+  .gauge li a.here { color: var(--bone); }
+  .gauge li a.here .m { color: var(--lamp); }
+  .gauge li a.here::before { border-color: var(--lamp); background: var(--lamp); box-shadow: 0 0 0.6rem var(--lamp); }
+
+  .mobile-nav { display: none; }
+
+  /* ---------- modules ---------- */
+  main { min-width: 0; }
+  .module {
+    padding: 4.5rem 0 1rem;
+    border-top: 1px solid var(--rule);
+  }
+  section.module:first-of-type { border-top: 0; padding-top: 2rem; }
+  .module > header { max-width: var(--measure); margin-bottom: 1.8rem; }
+  .depth { font-family: var(--mono); font-size: 0.85rem; color: var(--lamp); margin-bottom: 0.6rem; display: block; }
+  .module h2 { font-size: clamp(2rem, 4.2vw, 3.1rem); }
+  .module .lede { font-size: 1.16rem; color: var(--bone); margin-top: 0.9rem; }
+  .module h3 {
+    font-size: 1.45rem;
+    color: var(--lamp);
+    margin: 2.2rem 0 0.8rem;
+  }
+  .prose { max-width: var(--measure); }
+  .prose ul, .prose ol { padding-left: 1.2rem; margin: 0 0 1em; }
+  .prose li { margin-bottom: 0.45em; }
+  .prose li::marker { color: var(--lamp); }
+  .prose strong { color: #f4ead6; }
+
+  /* method + why side by side: the two questions the professor asks */
+  .why {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+    max-width: 62rem;
+    margin: 0.4rem 0 0.6rem;
+    border-left: 3px solid var(--lamp);
+    background: var(--stone-2);
+  }
+  .why > div { padding: 1.1rem 1.4rem; }
+  .why > div + div { border-left: 1px solid var(--rule); }
+  .why h4 { margin: 0 0 0.4rem; font: 700 0.95rem/1.3 var(--body); color: var(--lamp); }
+  .why p { margin: 0; font-size: 0.99rem; }
+
+  /* files table */
+  .files { width: 100%; max-width: 62rem; border-collapse: collapse; margin: 0.2rem 0 0.8rem; font-size: 0.96rem; }
+  .files th { text-align: left; font: 700 0.85rem/1.3 var(--body); color: var(--bone-dim); padding: 0 0.9rem 0.5rem 0; border-bottom: 1px solid var(--rule); }
+  .files td { padding: 0.6rem 0.9rem 0.6rem 0; border-bottom: 1px solid var(--stone-3); vertical-align: top; }
+  .files td:first-child { white-space: nowrap; }
+  .files .path { color: var(--verdigris); }
+
+  /* resources: what we used, from where */
+  .res { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.3rem 0 1rem; padding: 0; list-style: none; max-width: 62rem; }
+  .res li { padding: 0.4rem 0.75rem; background: var(--stone-3); border-radius: 3px; font-size: 0.92rem; }
+  .res li b { color: var(--lamp); font-weight: 700; }
+
+  figure { margin: 1.4rem 0 0.4rem; max-width: 62rem; }
+  figure img { width: 100%; border: 1px solid var(--rule); background: #000; }
+  figcaption { font-size: 0.88rem; color: var(--bone-dim); margin-top: 0.45rem; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; max-width: 62rem; }
+  .pair figure { margin-top: 1rem; }
+  .maps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.8rem; max-width: 62rem; margin-top: 1rem; }
+  .maps figure { margin: 0; }
+  .maps img { image-rendering: pixelated; aspect-ratio: 1; object-fit: contain; padding: 0.3rem; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; font-size: 0.88rem; color: var(--bone-dim); margin-top: 0.6rem; max-width: 62rem; }
+  .legend span::before { content: ""; display: inline-block; width: 0.75em; height: 0.75em; margin-right: 0.4em; vertical-align: -0.05em; background: var(--c); }
+
+  /* the boot sequence really is a sequence */
+  .flow { list-style: none; counter-reset: s; padding: 0; margin: 0.4rem 0 1rem; max-width: 62rem; display: grid; gap: 0.6rem; }
+  .flow li { counter-increment: s; display: grid; grid-template-columns: 2.4rem 1fr; gap: 0.8rem; align-items: start; padding: 0.8rem 1rem; background: var(--stone-2); }
+  .flow li::before { content: counter(s); font: 1.7rem/1 var(--display); color: var(--lamp); }
+  .flow b { display: block; }
+
+  .note { max-width: var(--measure); border-left: 3px solid var(--ember); padding: 0.6rem 1rem; background: rgba(196,85,59,.08); font-size: 0.98rem; }
+
+  footer { padding: 3rem clamp(1.25rem, 5vw, 4.5rem); border-top: 1px solid var(--rule); color: var(--bone-dim); font-size: 0.92rem; }
+
+  /* ---------- small screens ---------- */
+  @media (max-width: 960px) {
+    .layout { grid-template-columns: 1fr; gap: 0; }
+    .gauge { display: none; }
+    .mobile-nav {
+      display: block;
+      position: sticky; top: 0; z-index: 5;
+      margin: 0 calc(-1 * clamp(1.25rem, 5vw, 4.5rem));
+      background: rgba(29,24,19,.96);
+      border-bottom: 1px solid var(--rule);
+      backdrop-filter: blur(6px);
+    }
+    .mobile-nav summary {
+      list-style: none; cursor: pointer;
+      padding: 0.85rem clamp(1.25rem, 5vw, 4.5rem);
+      display: flex; justify-content: space-between; gap: 1rem;
+      font-weight: 700;
+    }
+    .mobile-nav summary::-webkit-details-marker { display: none; }
+    .mobile-nav summary .cur { color: var(--lamp); font-weight: 400; text-align: right; }
+    .mobile-nav ol { list-style: none; margin: 0; padding: 0 clamp(1.25rem, 5vw, 4.5rem) 1rem; max-height: 65vh; overflow-y: auto; }
+    .mobile-nav li a { display: grid; grid-template-columns: 3.4rem 1fr; padding: 0.55rem 0; color: var(--bone); text-decoration: none; border-top: 1px solid var(--stone-3); }
+    .mobile-nav li a .m { font-family: var(--mono); font-size: 0.8rem; color: var(--lamp); padding-top: 0.15rem; }
+    .mobile-nav .bar { height: 2px; background: var(--lamp); width: var(--depth, 0%); box-shadow: 0 0 .5rem var(--lamp); }
+    .maps { grid-template-columns: repeat(3, 1fr); }
+  }
+  @media (max-width: 640px) {
+    body { font-size: 1rem; }
+    .why, .pair { grid-template-columns: 1fr; }
+    .why > div + div { border-left: 0; border-top: 1px solid var(--rule); }
+    .files thead { display: none; }
+    .files, .files tbody, .files tr, .files td { display: block; width: 100%; }
+    .files tr { padding: 0.6rem 0; border-bottom: 1px solid var(--stone-3); }
+    .files td { border: 0; padding: 0.1rem 0; white-space: normal !important; }
+    .files .path { word-break: break-all; }
+    .maps { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media print {
+    .gauge, .mobile-nav { display: none; }
+    .layout { grid-template-columns: 1fr; }
+    body { background: #fff; color: #000; }
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div>
+    <h1>As Above, So Below: Descenso <i>Manual técnico del juego</i></h1>
+    <p>Cómo está construido, módulo por módulo: qué método de programación o de Unity se usó, por qué se eligió, cómo se implementa y qué archivos y recursos intervienen.</p>
+    <p class="how">Los módulos siguen el orden en que se desarrolló el juego. Cada uno es una parada en el descenso, igual que los niveles: 12 m más abajo cada vez.</p>
+  </div>
+</header>
+
+<div class="layout">
+
+  <nav class="gauge" aria-label="Módulos">
+    <h2>Descenso</h2>
+    <div class="rail">
+      <span class="fill" aria-hidden="true"></span>
+      <ol id="gauge"></ol>
+    </div>
+  </nav>
+
+  <main>
+    <details class="mobile-nav" id="mnav">
+      <summary><span>Módulos</span><span class="cur" id="mcur"></span></summary>
+      <ol id="mlist"></ol>
+      <div class="bar" aria-hidden="true"></div>
+    </details>
+
+    <!-- ============================================================ 0 -->
+    <section class="module" id="arquitectura" data-title="Arquitectura y arranque">
+      <header>
+        <span class="depth">−0 m</span>
+        <h2>Arquitectura y arranque</h2>
+        <p class="lede">El juego tiene una sola escena casi vacía. Al dar Play, el código genera los 6 niveles, sus misiones y sus enemigos.</p>
+      </header>
+
+      <div class="why">
+        <div><h4>Método</h4><p>Generación procedural en tiempo de ejecución, con componentes (<code>MonoBehaviour</code>) que se comunican por eventos de C# y un <em>singleton</em> para el estado del juego.</p></div>
+        <div><h4>Por qué</h4><p>Seis laberintos hechos a mano tomarían semanas. Con una semilla (<code>seed = 1337</code>) el mapa siempre es el mismo, y cambiarla da un mapa nuevo sin tocar la escena.</p></div>
+      </div>
+
+      <h3>Qué pasa al dar Play</h3>
+      <ol class="flow">
+        <li><div><b>La escena</b> trae solo lo fijo: jugador, cámara con lámpara, <code>GameManager</code> y <code>CatacombsBuilder</code>. La escena la crea una herramienta del editor, no se arma a mano.</div></li>
+        <li><div><b><code>DescentDirector.Start()</code></b> llama a <code>CatacombsBuilder.Build()</code>, que genera los 6 laberintos y sus mallas, apilados hacia abajo cada 12 m en el eje Y.</div></li>
+        <li><div><b><code>LevelDirector</code></b> (se ejecuta después, orden 50) hornea el NavMesh, crea las misiones de cada nivel, coloca notas y Colgados, aplica la dificultad y llama a <code>ZombieDirector</code>.</div></li>
+        <li><div><b><code>GameManager</code></b> controla el estado (menú, jugando, pausa, game over, victoria) y <code>GameUI</code> dibuja los menús.</div></li>
+      </ol>
+
+      <h3>Archivos</h3>
+      <table class="files">
+        <thead><tr><th>Archivo</th><th>Qué hace</th></tr></thead>
+        <tbody>
+          <tr><td><span class="path">Scenes/Catacombs.unity</span></td><td>La única escena del juego.</td></tr>
+          <tr><td><span class="path">Editor/CatacombsSceneGenerator.cs</span></td><td>Crea la escena, los materiales, la niebla y la luz (comando <code>tools\unity.ps1 scene</code>).</td></tr>
+          <tr><td><span class="path">Systems/DescentDirector.cs</span></td><td>Arranca la construcción y sabe en qué nivel está el jugador.</td></tr>
+          <tr><td><span class="path">Scripts/Interaction/LevelDirector.cs</span></td><td>Llena los niveles con todo lo jugable.</td></tr>
+          <tr><td><span class="path">Scripts/Systems/GameManager.cs</span></td><td>Máquina de estados del juego; ajusta <code>Time.timeScale</code> y el cursor.</td></tr>
+        </tbody>
+      </table>
+      <p class="prose">Todo el código vive en <code>Assets/_Game/Scripts</code>, con el namespace <code>CatacombsDescent</code> y <strong>un MonoBehaviour por archivo</strong> con el mismo nombre. Si no se respeta esa regla, Unity no puede serializar el componente y el ejecutable falla al abrir con el error "level0 is corrupted".</p>
+    </section>
+
+    <!-- ============================================================ 1 -->
+    <section class="module" id="mapa" data-title="El mapa: laberintos">
+      <header>
+        <span class="depth">−12 m</span>
+        <h2>El mapa: laberintos con orden</h2>
+        <p class="lede">Cada nivel es una cuadrícula de celdas de 2 × 2 m. Cada celda es roca, suelo, agua, gateo, sala, entrada o salida.</p>
+      </header>
+
+      <div class="why">
+        <div><h4>Método</h4><p><strong>Backtracker recursivo</strong> (búsqueda en profundidad con pila) para tallar el laberinto, <strong>BFS</strong> para medir distancias y <strong>flood fill</strong> para dividirlo en zonas.</p></div>
+        <div><h4>Por qué</h4><p>El backtracker da pasillos largos y callejones sin salida, que es como se siente una catacumba. Además produce un laberinto <em>perfecto</em> (un solo camino entre dos puntos), y eso permite poner rejas que no se pueden rodear.</p></div>
+      </div>
+
+      <h3>Cómo se implementa</h3>
+      <div class="prose">
+        <ol>
+          <li><strong>Tallar:</strong> se parte de una celda, se elige un vecino sin visitar (con probabilidad de seguir recto), se rompe la pared entre ambos y se avanza. Si no hay vecinos libres, se regresa en la pila.</li>
+          <li><strong>Salida:</strong> la celda más lejana a la entrada según el BFS, para que el recorrido sea largo.</li>
+          <li><strong>Rejas:</strong> se ponen sobre celdas del camino principal. En un laberinto perfecto cada una es un <em>punto de corte</em>: cerrada, separa el mapa en dos.</li>
+          <li><strong>Zonas:</strong> un relleno por inundación que no cruza rejas etiqueta cada zona. La misión de la zona abre su reja.</li>
+          <li><strong>Bucles, salas y nichos:</strong> solo se abren donde todo es de una misma zona, así nunca crean un atajo por detrás de una reja. Los nichos son callejones con techo de 1.1 m donde el jugador se esconde (unos 36 en total; siempre quedan 8 callejones libres por nivel para objetos de misión).</li>
+        </ol>
+      </div>
+
+      <div class="maps">
+        <figure><img src="img/map_UpperCatacombs.png" alt="Plano del nivel 1 visto desde arriba" loading="lazy"><figcaption>1. Catacumbas superiores</figcaption></figure>
+        <figure><img src="img/map_FlamelChamber.png" alt="Plano del nivel 2" loading="lazy"><figcaption>2. Cámara de Flamel</figcaption></figure>
+        <figure><img src="img/map_NarrowPassage.png" alt="Plano del nivel 3" loading="lazy"><figcaption>3. Pasaje estrecho</figcaption></figure>
+        <figure><img src="img/map_FloodedGallery.png" alt="Plano del nivel 4" loading="lazy"><figcaption>4. Galería inundada</figcaption></figure>
+        <figure><img src="img/map_InfernalLevels.png" alt="Plano del nivel 5" loading="lazy"><figcaption>5. Niveles infernales</figcaption></figure>
+      </div>
+      <div class="legend">
+        <span style="--c:#96826a">zona 1</span><span style="--c:#78738c">zona 2</span><span style="--c:#6e8c78">zona 3</span>
+        <span style="--c:#c8322a">reja</span><span style="--c:#78aa6e">nicho</span><span style="--c:#50c85a">entrada</span>
+        <span style="--c:#f0c846">salida</span><span style="--c:#c4a060">sala</span><span style="--c:#325f7d">agua</span>
+      </div>
+
+      <h3>Qué cambia por nivel</h3>
+      <div class="prose">
+        <p>Cada zona del GDD tiene sus propias opciones (<code>MazeOptions</code>): tamaño (35 celdas por lado; 19 en el pasaje y 39 en los infernales), cuántas rejas, qué tan rectos son los pasillos, cuántos bucles, salas y nichos, y si hay agua. Por ejemplo, el pasaje estrecho es todo de gateo y no tiene bucles; los niveles infernales tienen más bucles (15 %) para que la persecución tenga rutas.</p>
+      </div>
+
+      <h3>Archivos</h3>
+      <table class="files">
+        <thead><tr><th>Archivo</th><th>Qué hace</th></tr></thead>
+        <tbody>
+          <tr><td><span class="path">Generation/MazeCarver.cs</span></td><td>Backtracker, salida, rejas, zonas, bucles, salas y nichos.</td></tr>
+          <tr><td><span class="path">Generation/LevelGenerator.cs</span></td><td>Opciones de laberinto por zona del GDD (<code>ZoneKind</code>).</td></tr>
+          <tr><td><span class="path">Generation/GridMap.cs</span></td><td>La cuadrícula y el tipo de celda (<code>Cell</code>).</td></tr>
+          <tr><td><span class="path">tools/gencheck.ps1</span></td><td>Valida 300 semillas sin abrir Unity: las rejas bloquean de verdad y todo se puede alcanzar.</td></tr>
+        </tbody>
+      </table>
+      <p class="prose">La carpeta <code>Generation</code> es C# puro, sin APIs nativas de Unity. Por eso se puede compilar y probar fuera del motor en segundos.</p>
+    </section>
+
+    <!-- ============================================================ 2 -->
+    <section class="module" id="mundo" data-title="El mundo: suelo, muros y luz">
+      <header>
+        <span class="depth">−24 m</span>
+        <h2>El mundo: suelo, muros, techo y luz</h2>
+        <p class="lede">Lo que pisas y lo que ves no es un modelo 3D: es una malla que el código arma celda por celda a partir de la cuadrícula.</p>
+      </header>
+
+      <div class="why">
+        <div><h4>Método</h4><p>Construcción de <strong>mallas por código</strong> (<code>Mesh</code> con vértices, triángulos y UV) más <strong>MeshCollider</strong> para las colisiones. Iluminación de <strong>URP</strong> con oscuridad total.</p></div>
+        <div><h4>Por qué</h4><p>Como el mapa se genera al iniciar, la geometría también tiene que generarse. Juntar todo el suelo de un nivel en una sola malla (y lo mismo con muros, techo y agua) significa pocas llamadas de dibujo y buen rendimiento.</p></div>
+      </div>
+
+      <h3>Cómo se implementa</h3>
+      <div class="prose">
+        <ul>
+          <li><strong>Suelo y techo:</strong> un cuadrado por celda caminable. El techo mide 2.6 m y baja hasta 1.9 m conforme desciendes; en las celdas de gateo queda a 1.1 m.</li>
+          <li><strong>Muros:</strong> un cuadrado vertical en cada borde entre una celda caminable y una de roca.</li>
+          <li><strong>Irregularidad sin grietas:</strong> los vértices se mueven unos centímetros con <em>value noise</em> calculado en las esquinas de la cuadrícula. Dos celdas vecinas comparten esquina y reciben el mismo valor, así la superficie se ve irregular pero no deja huecos.</li>
+          <li><strong>Agua:</strong> las celdas de agua bajan 45 cm, menos que el escalón del CharacterController, así que se puede salir caminando. El agua es un material casi negro con suavidad 0.96 para que refleje la lámpara.</li>
+          <li><strong>Pozos:</strong> entre un nivel y el siguiente hay un pozo de 12 m. La trampilla te teletransporta abajo detrás de un fundido a negro.</li>
+          <li><strong>Luz:</strong> luz ambiente negra y sin cielo. Solo iluminan la lámpara (luz <em>spot</em> de 68°, alcance 22 m, sombras suaves), las velas y algunos brillos de objetos. Niebla exponencial (densidad 0.045).</li>
+        </ul>
+      </div>
+
+      <div class="pair">
+        <figure><img src="img/level0_UpperCatacombs.jpg" alt="Pasillo con paredes de huesos y cráneos" loading="lazy"><figcaption>Nivel 1: pared de osario generada por código y adoquín.</figcaption></figure>
+        <figure><img src="img/water.jpg" alt="Galería con agua negra" loading="lazy"><figcaption>Nivel 4: agua negra que refleja la lámpara.</figcaption></figure>
+      </div>
+
+      <h3>Recursos de superficies</h3>
+      <ul class="res">
+        <li><b>Suelo</b> PavingStones131 (ambientCG, CC0)</li>
+        <li><b>Muros de osario</b> textura generada por código: huesos y cráneos con color, normales y oclusión (niveles 1 y 3)</li>
+        <li><b>Muros de ladrillo</b> castle_brick_01 (Poly Haven, CC0; niveles 2 y 4)</li>
+        <li><b>Roca</b> Rock030 (ambientCG; techos y muros de los niveles 5 y 6)</li>
+        <li><b>Tela</b> hessian_230 (Poly Haven; capuchas de los Colgados)</li>
+      </ul>
+
+      <h3>Archivos</h3>
+      <table class="files">
+        <thead><tr><th>Archivo</th><th>Qué hace</th></tr></thead>
+        <tbody>
+          <tr><td><span class="path">Scripts/CatacombsBuilder.cs</span></td><td>Arma las mallas de suelo, muros, techo y agua, los pozos y los dinteles; elige el material por zona.</td></tr>
+          <tr><td><span class="path">Editor/OssuaryTexture.cs</span></td><td>Pinta la textura de osario (color, normal y oclusión) la primera vez.</td></tr>
+          <tr><td><span class="path">Editor/CatacombsSceneGenerator.cs</span></td><td>Crea los materiales URP con las texturas PBR, la niebla y la lámpara.</td></tr>
+          <tr><td><span class="path">Systems/DarknessEnforcer.cs</span></td><td>Mantiene la luz ambiente en negro cada frame.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ============================================================ 3 -->
+    <section class="module" id="props" data-title="Decoración y props">
+      <header>
+        <span class="depth">−36 m</span>
+        <h2>Decoración y props</h2>
+        <p class="lede">Candelabros con llama, rocas caídas, cajas viejas y barriles de aceite repartidos por el laberinto según la zona.</p>
+      </header>
+      <div class="why">
+        <div><h4>Método</h4><p>Modelos <strong>FBX</strong> convertidos a <strong>prefabs</strong> con materiales URP por una herramienta del editor, y colocados con un generador aleatorio con semilla (<code>RngXorShift</code>).</p></div>
+        <div><h4>Por qué</h4><p>Un prefab se instancia muchas veces sin duplicar datos. La semilla hace que la decoración sea igual en cada partida, y cada zona tiene su propia densidad (más velas en Flamel, más escombro en el pasaje).</p></div>
+      </div>
+      <h3>Cómo se implementa</h3>
+      <div class="prose">
+        <ul>
+          <li><code>PropLibraryBuilder</code> toma cada FBX de <code>Models/</code>, le asigna sus texturas (color y normales), lo escala a su altura real y lo guarda en <code>Resources/Props</code>.</li>
+          <li><code>PropScatterer</code> los carga con <code>Resources.Load</code>. Cajas y barriles se pegan a un muro y ocupan una celda cada uno, así un pasillo de 2 m siempre deja 1.3 m libres para el jugador y los zombis.</li>
+          <li>Si falta un modelo, se usa una figura primitiva de respaldo y el juego sigue funcionando.</li>
+          <li>El <strong>barril de aceite</strong> (<code>OilBarrel</code>) se usa con E: rellena media lámpara, tiene 2 usos y hace ruido.</li>
+        </ul>
+      </div>
+      <div class="pair">
+        <figure><img src="img/p_barrel.jpg" alt="Barril de madera en un pasillo de osario" loading="lazy"><figcaption>Barril de aceite (wine_barrel_01).</figcaption></figure>
+        <figure><img src="img/p_candle.jpg" alt="Candelabros de bronce en el suelo" loading="lazy"><figcaption>Candelabros de bronce con llama y luz puntual que parpadea.</figcaption></figure>
+      </div>
+      <h3>Archivos y recursos</h3>
+      <table class="files">
+        <thead><tr><th>Archivo</th><th>Qué hace</th></tr></thead>
+        <tbody>
+          <tr><td><span class="path">Scripts/PropScatterer.cs</span></td><td>Reparte los props por zona y celda.</td></tr>
+          <tr><td><span class="path">Editor/PropLibraryBuilder.cs</span></td><td>FBX a prefab con materiales URP.</td></tr>
+          <tr><td><span class="path">Scripts/OilBarrel.cs</span></td><td>Barril interactivo que rellena la lámpara.</td></tr>
+          <tr><td><span class="path">Systems/CandleFlicker.cs</span></td><td>Hace parpadear juntas la luz y la llama de las velas (ruido Perlin).</td></tr>
+        </tbody>
+      </table>
+      <ul class="res">
+        <li><b>Modelos</b> wine_barrel_01, brass_candleholders, rock_07, wooden_crate_01, ceramic_pot (Poly Haven, CC0)</li>
+      </ul>
+    </section>
+
+    <!-- ============================================================ 4 -->
+    <section class="module" id="jugador" data-title="El jugador y sus recursos">
+      <header>
+        <span class="depth">−48 m</span>
+        <h2>El jugador y sus recursos</h2>
+        <p class="lede">Movimiento en primera persona y tres recursos con límite: aceite, cordura y aliento.</p>
+      </header>
+      <div class="why">
+        <div><h4>Método</h4><p><strong>CharacterController</strong> con <code>Move(velocidad × Time.deltaTime)</code> y gravedad propia. Los efectos de cordura usan un <strong>Volume global de URP</strong> con post-procesado.</p></div>
+        <div><h4>Por qué</h4><p>El CharacterController choca con paredes y sube escalones sin la física de un Rigidbody, que haría deslizar o rebotar al jugador. Multiplicar por <code>deltaTime</code> hace que el movimiento sea igual a 30 o a 144 FPS.</p></div>
+      </div>
+      <div class="prose">
+        <ul>
+          <li><strong>Agacharse y gatear</strong> (C, Ctrl): bajan la cápsula y la cámara. Bajo un techo bajo (raycast hacia arriba) el jugador gatea solo.</li>
+          <li><strong>Aceite:</strong> un tanque dura unos 5 minutos. A 0 la lámpara se apaga. Se rellena en barriles.</li>
+          <li><strong>Cordura:</strong> baja en la oscuridad (unos 45 s de oscuridad total la agotan) y con los sustos; sube con luz. Al bajar aumentan viñeta, aberración cromática, grano, distorsión y desaturación. A 0 es game over.</li>
+          <li><strong>Aliento:</strong> correr (Shift) lo gasta. Agotado, no puedes correr hasta recuperar el 35 %.</li>
+          <li><strong>Sensación de cámara:</strong> balanceo al caminar, sacudidas y golpe de campo de visión en los sustos.</li>
+        </ul>
+      </div>
+      <table class="files">
+        <thead><tr><th>Archivo</th><th>Qué hace</th></tr></thead>
+        <tbody>
+          <tr><td><span class="path">Scripts/CreativePlayer.cs</span></td><td>Movimiento, mirar con el ratón, saltar, encender la lámpara (F).</td></tr>
+          <tr><td><span class="path">Systems/CrouchHide.cs</span></td><td>Agacharse, gatear y saber si estás escondido.</td></tr>
+          <tr><td><span class="path">Scripts/OilLamp.cs</span> · <span class="path">LampHud.cs</span></td><td>Consumo de aceite, parpadeo cuando queda poco y la barra del HUD.</td></tr>
+          <tr><td><span class="path">Systems/SanitySystem.cs</span> · <span class="path">SanityEffects.cs</span></td><td>Lógica de cordura y efectos de pantalla (<code>Resources/SanityVolumeProfile.asset</code>).</td></tr>
+          <tr><td><span class="path">Systems/Stamina.cs</span> · <span class="path">CameraFeel.cs</span></td><td>Aliento y movimiento de cámara.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ============================================================ 5 -->
+    <section class="module" id="misiones" data-title="Misiones y puzzles">
+      <header>
+        <span class="depth">−60 m</span>
+        <h2>Interacción, misiones y puzzles</h2>
+        <p class="lede">Cada nivel tiene una lista de objetivos. Cumplirlos abre rejas y al final la trampilla hacia el siguiente nivel.</p>
+      </header>
+      <div class="why">
+        <div><h4>Método</h4><p><strong>Herencia</strong> (todo lo que se usa con E hereda de <code>Interactable</code>), <strong>raycast</strong> desde la cámara para saber qué miras y <strong>eventos</strong> (<code>Completed</code>) para abrir rejas.</p></div>
+        <div><h4>Por qué</h4><p><code>PlayerInteractor</code> no necesita conocer cada objeto: solo llama a <code>Interact()</code>. Agregar un objeto nuevo es crear una clase hija, sin tocar el resto.</p></div>
+      </div>
+      <h3>Las misiones</h3>
+      <table class="files">
+        <thead><tr><th>Nivel</th><th>Misión</th></tr></thead>
+        <tbody>
+          <tr><td>1. Catacumbas superiores</td><td>3 fragmentos del mapa de Papillon (abren la primera reja) y la llave del guardián (segunda reja), con un Colgado en la entrada.</td></tr>
+          <tr><td>2. Cámara de Flamel</td><td>4 ingredientes y el puzzle del atanor.</td></tr>
+          <tr><td>3. Pasaje estrecho</td><td>Recuperar la cámara de Benji; al tomarla, el túnel se derrumba detrás de ti.</td></tr>
+          <tr><td>4. Galería inundada</td><td>Girar 3 válvulas para bajar el agua.</td></tr>
+          <tr><td>5. Niveles infernales</td><td>Seguir el sonido de 3 teléfonos; cada llamada es una visión.</td></tr>
+          <tr><td>6. El fondo</td><td>Ordenar los recuerdos, confesarse ante 3 espejos y enfrentar a El Reflejo.</td></tr>
+        </tbody>
+      </table>
+      <p class="prose"><code>MissionDirector</code> coloca los objetos en callejones sin salida de la zona correcta, ordenados del más lejano al más cercano a la entrada, así explorar siempre tiene premio.</p>
+
+      <h3>El puzzle del atanor (nivel 2)</h3>
+      <div class="prose">
+        <p>Se basa en la <strong>Gran Obra</strong> de la alquimia de Flamel, que tiene cuatro etapas por color: Nigredo (negro), Albedo (blanco), Citrinitas (amarillo) y Rubedo (rojo).</p>
+        <ul>
+          <li>En el laberinto hay 4 frascos: hueso calcinado, sal de lágrimas, azufre y cinabrio. Recoger uno llena su vasija junto al horno.</li>
+          <li>La pista está grabada en la mesa: <em>"Del negro nace el blanco, del blanco el oro, del oro la sangre"</em>. La nota de Flamel la repite.</li>
+          <li><code>Athanor</code> guarda la siguiente etapa esperada (<code>Next</code>). Si aciertas, la llama toma ese color. Si fallas, el horno revienta: apaga la lámpara 6 s, baja la cordura y llama a <code>Noise.Emit</code> con radio de 30 m, que atrae a los zombis. La secuencia vuelve a empezar.</li>
+          <li>Las vasijas se ordenan al azar para que su posición no sea pista.</li>
+        </ul>
+      </div>
+      <div class="pair">
+        <figure><img src="img/m_athanor.jpg" alt="Atanor con brasas y cuatro vasijas" loading="lazy"><figcaption>Antes: brasas.</figcaption></figure>
+        <figure><img src="img/m_athanor_lit.jpg" alt="Atanor ardiendo en rojo" loading="lazy"><figcaption>Después de la Rubedo: la trampilla se abre.</figcaption></figure>
+      </div>
+      <h3>Archivos</h3>
+      <table class="files">
+        <thead><tr><th>Archivo</th><th>Qué hace</th></tr></thead>
+        <tbody>
+          <tr><td><span class="path">Interaction/Interactable.cs</span> · <span class="path">PlayerInteractor.cs</span></td><td>Clase base y raycast desde la cámara; muestra "[E] …".</td></tr>
+          <tr><td><span class="path">Missions/Missions.cs</span> · <span class="path">MissionDirector.cs</span></td><td>Objetivos por nivel y qué pide cada nivel.</td></tr>
+          <tr><td><span class="path">Missions/MissionItem.cs</span>, <span class="path">Valve.cs</span>, <span class="path">Telephone.cs</span>, <span class="path">CollapseChase.cs</span></td><td>Los objetos y eventos de cada misión.</td></tr>
+          <tr><td><span class="path">Interaction/Athanor.cs</span> · <span class="path">AthanorVessel.cs</span></td><td>El puzzle del nivel 2.</td></tr>
+          <tr><td><span class="path">Interaction/IronGate.cs</span> · <span class="path">DescentHatch.cs</span></td><td>Rejas (cortan el NavMesh con <code>NavMeshObstacle</code>) y trampillas (guardan el checkpoint).</td></tr>
+          <tr><td><span class="path">Interaction/Journal.cs</span> · <span class="path">Missions/ObjectiveHud.cs</span></td><td>Diario con Tab y el objetivo actual en pantalla.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ============================================================ 6 -->
+    <section class="module" id="zombis" data-title="Inteligencia de los zombis">
+      <header>
+        <span class="depth">−72 m</span>
+        <h2>Inteligencia de los zombis</h2>
+        <p class="lede">20 zombis en dificultad Normal que patrullan, oyen, ven, persiguen y buscan.</p>
+      </header>
+      <div class="why">
+        <div><h4>Método</h4><p><strong>Máquina de estados finita</strong> (Patrulla, Investiga, Persigue, Busca, más Dormido y Aturdido) sobre un <strong>NavMeshAgent</strong>, con un <strong>NavMesh horneado en tiempo de ejecución</strong>.</p></div>
+        <div><h4>Por qué</h4><p>Cada estado tiene una regla clara y fácil de ajustar. El NavMesh hace que caminen por los pasillos y no atraviesen muros. Hay que hornearlo al iniciar porque los niveles no existen en el editor.</p></div>
+      </div>
+      <div class="prose">
+        <ul>
+          <li><strong>Vista:</strong> cono de 140° con línea de vista (<code>Physics.Linecast</code>), así los muros tapan. Alcance de 14 m si tu lámpara está encendida, 5 m si está apagada y 1.5 m si estás agachado. En un nicho eres invisible.</li>
+          <li><strong>Oído:</strong> <code>Noise.Emit(posición, radio)</code> es un evento estático. Correr, chapotear, abrir rejas o usar un barril lo disparan, y los zombis cercanos van a investigar.</li>
+          <li><strong>Persecución:</strong> 2.7 m/s. Si te pierden de vista más de 2.5 s, van al último lugar donde te vieron, miran alrededor 7 s y vuelven a patrullar.</li>
+          <li><strong>Agente de 1.6 m de alto:</strong> no cabe en túneles de gateo ni en nichos. Por eso esconderse funciona.</li>
+          <li><strong>Tipos:</strong> Errante (patrulla), Ahogado (duerme bajo el agua y emerge si chapoteas) y El Ardiente (si lo alumbras de frente se aturde, pero si lo sostienes en la luz te apaga la lámpara).</li>
+          <li><strong>Muerte:</strong> <code>DeathSequence</code> gira la cámara hacia el zombi, sacude la imagen y pone la pantalla roja.</li>
+        </ul>
+      </div>
+      <p class="note"><strong>Error que corregimos:</strong> algunos zombis se oían pero no se veían. Unity calcula si un modelo animado está en pantalla con la caja de su pose inicial, y al reescalarlo esa caja quedaba mal, así que lo ocultaba. La solución fue <code>SkinnedMeshRenderer.updateWhenOffscreen = true</code>. Además, si hay roca entre el zombi y tú, su voz pasa por un filtro paso bajo y suena detrás del muro.</p>
+      <div class="pair">
+        <figure><img src="img/errante.jpg" alt="Un zombi Errante en el osario" loading="lazy"><figcaption>Un Errante.</figcaption></figure>
+        <figure><img src="img/niche.jpg" alt="Nicho de techo bajo en un callejón" loading="lazy"><figcaption>Un nicho: aquí no te ven.</figcaption></figure>
+      </div>
+      <table class="files">
+        <thead><tr><th>Archivo</th><th>Qué hace</th></tr></thead>
+        <tbody>
+          <tr><td><span class="path">AI/Zombie.cs</span></td><td>Estados, vista, oído, persecución y voz.</td></tr>
+          <tr><td><span class="path">AI/ZombieDirector.cs</span></td><td>Cuántos y dónde, según nivel, zona y dificultad (la primera zona del nivel 1 queda libre).</td></tr>
+          <tr><td><span class="path">AI/NavMeshBaker.cs</span></td><td>Hornea el NavMesh con <code>NavMeshBuilder</code> sobre los colliders del nivel.</td></tr>
+          <tr><td><span class="path">AI/Noise.cs</span> · <span class="path">DeathSequence.cs</span> · <span class="path">ColdFire.cs</span></td><td>Ruido, cámara de muerte y el fuego frío de El Ardiente.</td></tr>
+          <tr><td><span class="path">Characters/CharacterLibrary.cs</span> · <span class="path">ZombieAnimDriver.cs</span></td><td>Instancia los modelos de la Asset Store y maneja sus animaciones.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ============================================================ 7 -->
+    <section class="module" id="sustos" data-title="Sustos y tensión">
+      <header>
+        <span class="depth">−84 m</span>
+        <h2>Sustos y tensión</h2>
+        <p class="lede">Sustos con ritmo, un latido que avisa que algo se acerca y dos enemigos especiales: los Colgados y El Reflejo.</p>
+      </header>
+      <div class="why">
+        <div><h4>Método</h4><p><strong>Corrutinas</strong> (<code>IEnumerator</code> y <code>yield return</code>) para repartir cada susto en varios frames, y un director que decide cuándo toca el siguiente.</p></div>
+        <div><h4>Por qué</h4><p>Un susto es una secuencia en el tiempo (aparece, grita, desaparece). Una corrutina la escribe de arriba abajo sin temporizadores sueltos.</p></div>
+      </div>
+      <div class="prose">
+        <ul>
+          <li><code>ScareDirector</code> espera un tiempo aleatorio (más corto en niveles profundos), no repite el último susto y no interrumpe una persecución. Antes de cada susto revisa que el lugar sirva; por ejemplo, la cara necesita 5 m libres delante.</li>
+          <li>Tipos: cara que se lanza, Colgado que cae, la lámpara muere, pasos detrás de ti y un susurro al oído.</li>
+          <li><code>TensionFx</code> mide la distancia al zombi más cercano: sube el latido y cierra la vista.</li>
+          <li>Los <strong>Colgados</strong> usan una pose escrita en los músculos del avatar (<code>HumanPoseHandler</code>). <strong>El Reflejo</strong> es el jefe final, en 3 fases.</li>
+        </ul>
+      </div>
+      <div class="pair">
+        <figure><img src="img/scare_face.jpg" alt="Cara que se lanza hacia la cámara" loading="lazy"><figcaption>Cara que se lanza.</figcaption></figure>
+        <figure><img src="img/colgado.jpg" alt="Un Colgado en un pasillo" loading="lazy"><figcaption>Un Colgado.</figcaption></figure>
+      </div>
+      <table class="files">
+        <thead><tr><th>Archivo</th><th>Qué hace</th></tr></thead>
+        <tbody>
+          <tr><td><span class="path">Scares/ScareDirector.cs</span> · <span class="path">TensionFx.cs</span></td><td>Sustos y latido.</td></tr>
+          <tr><td><span class="path">Systems/HangedOne.cs</span> · <span class="path">Characters/HangedPose.cs</span></td><td>Los Colgados.</td></tr>
+          <tr><td><span class="path">Systems/ReflectionBoss.cs</span></td><td>El Reflejo, con eventos para cada fase.</td></tr>
+          <tr><td><span class="path">Scripts/GhostFaces.cs</span> · <span class="path">Systems/StalkerShadow.cs</span></td><td>Caras en la oscuridad y la sombra que te sigue.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ============================================================ 8 -->
+    <section class="module" id="sonido" data-title="Sonido">
+      <header>
+        <span class="depth">−96 m</span>
+        <h2>Sonido</h2>
+        <p class="lede">Casi silencio, roto por pasos, goteo, gemidos y lamentos que salen del lugar exacto donde están.</p>
+      </header>
+      <div class="why">
+        <div><h4>Método</h4><p><strong>Audio 3D</strong>: cada <code>AudioSource</code> usa <code>spatialBlend = 1</code> y caída lineal con la distancia. Los clips se cargan por grupos desde <code>Resources/Audio</code>.</p></div>
+        <div><h4>Por qué</h4><p>En un juego de terror el sonido dice dónde está el peligro. Elegir un clip al azar de cada grupo evita que se repita igual. Si falta una grabación, se sintetiza por código y el juego no se queda mudo.</p></div>
+      </div>
+      <div class="prose">
+        <ul>
+          <li><code>SoundBank</code> carga cada carpeta como un grupo y elige un clip al azar.</li>
+          <li><code>GameAudio</code> toca los pasos según la superficie (piedra, polvo o agua, y más suaves agachado), la respiración que crece con el cansancio, el goteo alrededor, el ambiente de cada profundidad, lamentos lejanos y los golpes de sonido de los sustos.</li>
+          <li><strong>Oclusión:</strong> cada zombi lanza un rayo hacia la cámara; si choca con roca, su voz pasa por un <code>AudioLowPassFilter</code> (900 Hz) y baja de volumen.</li>
+          <li>Música solo donde el GDD la pide: un zumbido grave en el menú y un coro en el final.</li>
+        </ul>
+      </div>
+      <table class="files">
+        <thead><tr><th>Grupo</th><th>Uso</th></tr></thead>
+        <tbody>
+          <tr><td><span class="path">steps_stone</span> (6) · <span class="path">steps_dust</span> (6)</td><td>Pasos del jugador y pasos detrás de ti.</td></tr>
+          <tr><td><span class="path">zombie</span> (5) · <span class="path">monster</span> (7)</td><td>Gemidos al patrullar y gritos al perseguir.</td></tr>
+          <tr><td><span class="path">breath</span> (19)</td><td>Respiración al correr y con poca cordura.</td></tr>
+          <tr><td><span class="path">drip</span> (10)</td><td>Goteo y el barril de aceite.</td></tr>
+          <tr><td><span class="path">ambience_cave</span> (4) · <span class="path">ambience_hell</span> (3)</td><td>Ambiente de cueva arriba e infierno abajo.</td></tr>
+          <tr><td><span class="path">gate</span> · <span class="path">bonecrack</span> · <span class="path">laugh</span></td><td>Rejas, huesos que crujen y risas de los sustos.</td></tr>
+        </tbody>
+      </table>
+      <table class="files">
+        <thead><tr><th>Archivo</th><th>Qué hace</th></tr></thead>
+        <tbody>
+          <tr><td><span class="path">Systems/SoundBank.cs</span></td><td>Carga los grupos de <code>Resources/Audio/&lt;grupo&gt;</code>.</td></tr>
+          <tr><td><span class="path">Systems/GameAudio.cs</span></td><td>Todo el diseño de sonido y los sonidos sintetizados de respaldo.</td></tr>
+          <tr><td><span class="path">tools/fetch-sounds.ps1</span></td><td>Descarga las grabaciones y registra los créditos.</td></tr>
+        </tbody>
+      </table>
+      <ul class="res">
+        <li><b>Efectos</b> Horror Sound Effects Library, Little Robot Sound Factory (OpenGameArt, CC-BY 3.0)</li>
+        <li><b>Pasos</b> Fantozzi (OpenGameArt, CC0)</li>
+      </ul>
+    </section>
+
+    <!-- ============================================================ 9 -->
+    <section class="module" id="interfaz" data-title="Menús, HUD y mapa">
+      <header>
+        <span class="depth">−108 m</span>
+        <h2>Menús, HUD y mapa</h2>
+        <p class="lede">Todo lo que aparece encima del juego: menús, objetivo actual, barra de aceite, minimapa y mapa completo.</p>
+      </header>
+      <div class="why">
+        <div><h4>Método</h4><p><strong>IMGUI</strong> (<code>OnGUI</code>) para menús y HUD. El minimapa se dibuja en una <code>Texture2D</code> pequeña, sin cámara extra.</p></div>
+        <div><h4>Por qué</h4><p>IMGUI se escribe solo en código, sin prefabs de UI ni Canvas, lo que encaja con una escena generada. Pintar la cuadrícula en una textura es más barato que una segunda cámara con RenderTexture.</p></div>
+      </div>
+      <div class="prose">
+        <ul>
+          <li><strong>Pantallas:</strong> presentación, menú principal, ranuras, ATAJOS, opciones, juego, pausa, game over y victoria.</li>
+          <li><strong>ATAJOS:</strong> empieza en cualquiera de los 6 niveles. En pausa aparece SALTAR NIVEL, que completa el nivel y te baja con el mismo fundido de la trampilla. Usa una ranura oculta (<code>SaveSystem.DemoSlot</code>) para no tocar tus partidas.</li>
+          <li><strong>Minimapa circular:</strong> cada pixel se rota según hacia dónde miras y se busca su celda, así tu dirección siempre queda hacia arriba. Muestra 9 m y solo lo que ya recorriste.</li>
+          <li><strong>Mapa completo (M):</strong> el nivel entero con norte arriba, solo lo explorado y una flecha donde estás.</li>
+        </ul>
+      </div>
+      <table class="files">
+        <thead><tr><th>Archivo</th><th>Qué hace</th></tr></thead>
+        <tbody>
+          <tr><td><span class="path">Systems/GameUI.cs</span></td><td>Todos los menús, ATAJOS y SALTAR NIVEL.</td></tr>
+          <tr><td><span class="path">Systems/Minimap.cs</span></td><td>Minimapa circular y mapa completo.</td></tr>
+          <tr><td><span class="path">Missions/ObjectiveHud.cs</span> · <span class="path">Interaction/HudMessage.cs</span></td><td>Objetivo actual, mensajes y fundidos a negro.</td></tr>
+        </tbody>
+      </table>
+      <h3>Controles</h3>
+      <table class="files">
+        <tbody>
+          <tr><td>W A S D</td><td>Moverse</td></tr><tr><td>Shift</td><td>Correr</td></tr><tr><td>Espacio</td><td>Saltar</td></tr>
+          <tr><td>C / Ctrl</td><td>Agacharse / gatear</td></tr><tr><td>E</td><td>Usar</td></tr><tr><td>F</td><td>Lámpara</td></tr>
+          <tr><td>Tab</td><td>Diario</td></tr><tr><td>M</td><td>Mapa completo</td></tr><tr><td>Esc</td><td>Pausa</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ============================================================ 10 -->
+    <section class="module" id="guardado" data-title="Guardado y dificultad">
+      <header>
+        <span class="depth">−120 m</span>
+        <h2>Guardado y dificultad</h2>
+        <p class="lede">Tres ranuras de partida y un checkpoint automático al llegar a cada nivel.</p>
+      </header>
+      <div class="why">
+        <div><h4>Método</h4><p>Serialización a <strong>JSON</strong> con <code>JsonUtility</code> en <code>Application.persistentDataPath</code>. Datos estáticos que sobreviven a la recarga de escena.</p></div>
+        <div><h4>Por qué</h4><p>JSON se lee a simple vista y se depura fácil. Se escribe primero a un <code>.tmp</code> y luego se renombra, así un cierre a medias nunca deja una partida corrupta.</p></div>
+      </div>
+      <div class="prose">
+        <ul>
+          <li>Se guarda: nivel, aceite, cordura, notas encontradas y dificultad.</li>
+          <li>Al continuar, la escena se recarga y <code>LevelDirector</code> aplica la partida: te pone en la entrada del nivel y garantiza un mínimo de aceite y cordura.</li>
+          <li>Dificultad: <strong>Explorador</strong> (14 zombis), <strong>Normal</strong> (20) y <strong>Descenso</strong> (26, con muerte permanente opcional).</li>
+        </ul>
+      </div>
+      <table class="files">
+        <thead><tr><th>Archivo</th><th>Qué hace</th></tr></thead>
+        <tbody>
+          <tr><td><span class="path">Systems/SaveSystem.cs</span></td><td>Ranuras, checkpoint y la ranura oculta de ATAJOS.</td></tr>
+          <tr><td><span class="path">Systems/GameSettings.cs</span></td><td>Dificultad, volumen y sensibilidad (<code>PlayerPrefs</code>).</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ============================================================ 11 -->
+    <section class="module" id="pruebas" data-title="Herramientas, pruebas y build">
+      <header>
+        <span class="depth">−132 m</span>
+        <h2>Herramientas, pruebas y build</h2>
+        <p class="lede">Todo se puede compilar, probar, fotografiar y empaquetar desde la consola, sin abrir el editor.</p>
+      </header>
+      <div class="why">
+        <div><h4>Método</h4><p>Unity en <strong>modo batch</strong> (<code>-batchmode -executeMethod</code>), una <strong>prueba de humo</strong> que juega sola en Play mode y compilación rápida con <strong>Roslyn</strong>.</p></div>
+        <div><h4>Por qué</h4><p>Cada cambio se comprueba en minutos y de la misma forma. Si algo se rompe, la prueba dice exactamente qué.</p></div>
+      </div>
+      <table class="files">
+        <thead><tr><th>Comando</th><th>Qué hace</th></tr></thead>
+        <tbody>
+          <tr><td><code>tools\unity.ps1 check</code></td><td>Compila todos los scripts con Roslyn en segundos.</td></tr>
+          <tr><td><code>tools\unity.ps1 scene</code></td><td>Regenera la escena, los materiales y los prefabs.</td></tr>
+          <tr><td><code>tools\unity.ps1 smoke</code></td><td>Juega sola: misiones, puzzle, zombis, barriles, mapa, sustos, guardado y el jefe hasta la victoria (más de 95 comprobaciones).</td></tr>
+          <tr><td><code>tools\unity.ps1 shots</code></td><td>Toma las capturas de este manual.</td></tr>
+          <tr><td><code>tools\gencheck.ps1</code></td><td>Valida cientos de laberintos.</td></tr>
+          <tr><td><code>GameBuilder.BuildWindows</code></td><td>Genera <code>Build\Windows\CatacombsDescent.exe</code>.</td></tr>
+        </tbody>
+      </table>
+      <table class="files">
+        <thead><tr><th>Archivo</th><th>Qué hace</th></tr></thead>
+        <tbody>
+          <tr><td><span class="path">Editor/MvpSmokeTest.cs</span></td><td>La prueba de humo.</td></tr>
+          <tr><td><span class="path">Editor/ScreenshotTour.cs</span></td><td>El recorrido de capturas.</td></tr>
+          <tr><td><span class="path">Editor/GameBuilder.cs</span></td><td>El build de Windows.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ============================================================ 12 -->
+    <section class="module" id="assets" data-title="Assets y licencias">
+      <header>
+        <span class="depth">−144 m</span>
+        <h2>Assets y licencias</h2>
+        <p class="lede">Todo lo que no se hizo por código, de dónde salió y con qué permiso se usa.</p>
+      </header>
+      <table class="files">
+        <thead><tr><th>Asset</th><th>Fuente y licencia</th></tr></thead>
+        <tbody>
+          <tr><td>Texturas de ladrillo, tela y yeso</td><td>Poly Haven, CC0 (dominio público).</td></tr>
+          <tr><td>Texturas de suelo y roca</td><td>ambientCG, CC0.</td></tr>
+          <tr><td>Pared de osario</td><td>Generada por código (<code>OssuaryTexture.cs</code>).</td></tr>
+          <tr><td>Barril, candelabros, rocas, cajas, vasijas</td><td>Poly Haven, CC0.</td></tr>
+          <tr><td>Zombis con animaciones</td><td>Unity Asset Store (gratis). No se suben al repositorio porque es público y la licencia no lo permite; van dentro del ejecutable.</td></tr>
+          <tr><td>Efectos de terror</td><td>Little Robot Sound Factory, CC-BY 3.0 (requiere crédito).</td></tr>
+          <tr><td>Pasos</td><td>Fantozzi, CC0.</td></tr>
+        </tbody>
+      </table>
+      <p class="prose">Los créditos completos están en <code>CREDITS.md</code>. Las descargas se repiten con <code>tools/fetch-assets.ps1</code> y <code>tools/fetch-sounds.ps1</code>.</p>
+      <figure><img src="img/level5_TheBottom.jpg" alt="La cámara del fondo" loading="lazy"><figcaption>El fondo. La única forma de salir es hacia abajo.</figcaption></figure>
+    </section>
+  </main>
+</div>
+
+<footer>
+  As Above, So Below: Descenso. Cambar Solutions. Unity 6 con URP. Repositorio: <a href="https://github.com/Cambar-Solutions/CatacombsDescent">github.com/Cambar-Solutions/CatacombsDescent</a>
+</footer>
+
+<script>
+  // Build both navs from the modules, then light the stop you are reading.
+  const modules = [...document.querySelectorAll(".module")];
+  const gauge = document.getElementById("gauge");
+  const mlist = document.getElementById("mlist");
+  const mcur = document.getElementById("mcur");
+  const mnav = document.getElementById("mnav");
+  const links = [];
+  for (const m of modules) {
+    const depth = m.querySelector(".depth").textContent;
+    const item = () => {
+      const li = document.createElement("li");
+      li.innerHTML = `<a href="#${m.id}"><span class="m">${depth}</span><span>${m.dataset.title}</span></a>`;
+      return li;
+    };
+    const g = item(); gauge.appendChild(g); links.push(g.firstChild);
+    const ml = item(); mlist.appendChild(ml);
+    ml.firstChild.addEventListener("click", () => { mnav.open = false; });
+  }
+  const root = document.documentElement;
+  function update() {
+    const line = window.innerHeight * 0.35;
+    let cur = 0;
+    modules.forEach((m, i) => { if (m.getBoundingClientRect().top <= line) cur = i; });
+    links.forEach((a, i) => {
+      a.classList.toggle("here", i === cur);
+      a.classList.toggle("passed", i < cur);
+      if (i === cur) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current");
+    });
+    const max = root.scrollHeight - window.innerHeight;
+    const pct = max > 0 ? Math.min(100, (window.scrollY / max) * 100) : 0;
+    root.style.setProperty("--depth", pct.toFixed(1) + "%");
+    mcur.textContent = modules[cur].dataset.title;
+  }
+  document.addEventListener("scroll", update, { passive: true });
+  window.addEventListener("resize", update);
+  update();
+</script>
+</body>
+</html>
