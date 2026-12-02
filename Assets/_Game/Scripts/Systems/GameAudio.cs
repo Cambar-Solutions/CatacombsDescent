@@ -40,6 +40,9 @@ namespace CatacombsDescent
         float _stepTimer, _nextDrip;
         GameState _lastState = (GameState)(-1);
 
+        /// <summary>Looping zombie growl (shared by every corpse; each varies the pitch).</summary>
+        public static AudioClip GrowlClip { get; private set; }
+
         /// <summary>A terror stinger (scares, grabs, boss beats).</summary>
         public static void Sting(float volume = 1f)
         {
@@ -74,6 +77,7 @@ namespace CatacombsDescent
             _rumble = RumbleClip();
             _menuDrone = MenuDrone();
             _choir = Choir();
+            GrowlClip = Growl();
 
             _steps = Source2D("Steps");
             _breathSrc = Source2D("Breath");
@@ -166,6 +170,9 @@ namespace CatacombsDescent
             var set = InWater() ? _stepWater : _stepStone;
             _steps.pitch = 0.9f + (float)_rng.NextDouble() * 0.2f;
             _steps.PlayOneShot(set[_rng.Next(set.Length)], vol);
+            // What the dead hear: running and splashing carry far, crawling barely at all.
+            float heard = _player.IsSprinting ? 11f : crawl ? 1f : crouch ? 2f : 5f;
+            Noise.Emit(transform.position, set == _stepWater ? heard * 1.6f : heard);
         }
 
         bool InWater()
@@ -373,6 +380,25 @@ namespace CatacombsDescent
                 d[i] = s / 7f * env * fadeOut * 0.6f;
             }
             return Make("Choir", d);
+        }
+
+        // Zombie: a wet, irregular groan (low formant noise with throat rattle), loopable.
+        AudioClip Growl()
+        {
+            int n = Rate * 4;
+            var d = new float[n];
+            float lp = 0f, bp = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = (float)i / Rate;
+                float breath = Mathf.Abs(Mathf.Sin(Mathf.PI * t / 2f)); // two groans per loop
+                float f0 = 70f + 25f * Mathf.Sin(t * 1.7f) + 10f * Mathf.Sin(t * 5.3f);
+                float voice = Saw(f0 * t) * (0.6f + 0.4f * Mathf.Sin(2f * Mathf.PI * 9f * t)); // rattle
+                lp += (Rnd() - lp) * 0.05f;
+                bp += (voice + lp * 0.8f - bp) * 0.08f;
+                d[i] = bp * breath * breath * 1.4f;
+            }
+            return Make("Growl", Crossfade(d, Rate / 4));
         }
 
         static float Saw(float phase) => 2f * (phase - Mathf.Floor(phase + 0.5f));

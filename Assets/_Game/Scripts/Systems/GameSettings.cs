@@ -74,7 +74,6 @@ namespace CatacombsDescent
             Multipliers(Current, out float oil, out float sanity, out float speed, out float damage);
             foreach (var l in Object.FindObjectsByType<OilLamp>(FindObjectsSortMode.None)) l.drainPerSecond *= oil;
             foreach (var s in Object.FindObjectsByType<SanitySystem>(FindObjectsSortMode.None)) s.drainPerSecond *= sanity;
-            foreach (var p in Object.FindObjectsByType<Pursuer>(FindObjectsSortMode.None)) p.chaseSpeed *= speed;
             foreach (var h in Object.FindObjectsByType<HangedOne>(FindObjectsSortMode.None))
             {
                 h.sanityLoss = Mathf.Clamp01(h.sanityLoss * damage);

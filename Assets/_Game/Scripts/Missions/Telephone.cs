@@ -19,6 +19,7 @@ namespace CatacombsDescent
         public static event System.Action<Telephone> Answered;
 
         AudioSource _ring;
+        float _noise;
         bool _answered;
         static AudioClip _clip;
 
@@ -43,6 +44,8 @@ namespace CatacombsDescent
             // Rings only while the game runs (no ringing over the pause menu).
             if (_ring == null) return;
             _ring.mute = !GameManager.IsPlaying && GameManager.Instance != null;
+            // The ringing draws the dead too: answer it before they get there.
+            if (Ringing && !_ring.mute && (_noise -= Time.deltaTime) <= 0f) { _noise = 3f; Noise.Emit(transform.position, 12f); }
         }
 
         /// <summary>Old two-tone European ring: 0.4 s on, 0.2 s off, 0.4 s on, 2 s off.</summary>

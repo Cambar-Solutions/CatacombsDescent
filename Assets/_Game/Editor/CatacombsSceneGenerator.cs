@@ -184,9 +184,6 @@ namespace CatacombsDescent.EditorTools
             // Survival: crouch/hide (C) + crawl (Ctrl). Breaks pursuit when hiding.
             playerGo.AddComponent<CrouchHide>();
 
-            // Real threat: a figure that hunts you in the dark and kills on contact,
-            // repelled by torchlight, loses you when you hide.
-            new GameObject("Pursuer").AddComponent<Pursuer>();
 
             if (!Directory.Exists("Assets/_Game/Scenes")) Directory.CreateDirectory("Assets/_Game/Scenes");
             EditorSceneManager.SaveScene(scene, ScenePath);

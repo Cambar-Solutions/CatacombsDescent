@@ -15,7 +15,7 @@ namespace CatacombsDescent.EditorTools
     /// manual play required:
     ///
     ///   - GameManager exists and starts in MainMenu (autoStart off).
-    ///   - Player, camera, lamp, Pursuer, sanity, crouch all present.
+    ///   - Player, camera, lamp, sanity, crouch all present.
     ///   - StartGame() moves to Playing and locks the cursor / runs time.
     ///   - TriggerGameOver() and TriggerVictory() reach their states.
     ///   - No exceptions are logged during the run.
@@ -82,7 +82,6 @@ namespace CatacombsDescent.EditorTools
             var player = GameObject.FindWithTag("Player");
             Check(player != null, "Player present");
             Check(Object.FindObjectOfType<OilLamp>() != null, "OilLamp present");
-            Check(Object.FindObjectOfType<Pursuer>() != null, "Pursuer present");
             Check(Object.FindObjectOfType<SanitySystem>() != null, "SanitySystem present");
             Check(Object.FindObjectOfType<CrouchHide>() != null, "CrouchHide present");
             Check(Object.FindObjectOfType<VictoryTrigger>() != null, "VictoryTrigger present");
@@ -286,6 +285,47 @@ namespace CatacombsDescent.EditorTools
                         Check(h.State == HangedOne.Phase.Spent, $"Colgado rests after a grab (got {h.State})");
                     }
 
+                    // --- Zombies (phase 3): NavMesh, sight, noise, catch ---
+                    var zs = Object.FindObjectsByType<Zombie>(FindObjectsSortMode.None);
+                    int ZCount(int lv, ZombieKind k) { int n = 0; foreach (var z in zs) if (z.levelIndex == lv && z.kind == k) n++; return n; }
+                    Check(ZCount(0, ZombieKind.Errante) >= 1 && ZCount(1, ZombieKind.Errante) >= 1, "errantes on levels 1 and 2");
+                    Check(ZCount(3, ZombieKind.Ahogado) >= 2 && ZCount(4, ZombieKind.Ardiente) == 1, "ahogados in the gallery, El Ardiente in the infernal levels");
+                    Check(ZCount(2, ZombieKind.Errante) == 0, "no zombies in the crawl tunnels");
+                    Zombie zt = null;
+                    foreach (var z in zs) if (z.levelIndex == 1 && z.kind == ZombieKind.Errante) { zt = z; break; }
+                    var lv1 = builder.Levels[1];
+                    Check(UnityEngine.AI.NavMesh.SamplePosition(lv1.EntranceWorld + new Vector3(1f, 0f, 1f), out _, 1f, UnityEngine.AI.NavMesh.AllAreas),
+                          "NavMesh baked on the level floor");
+                    if (zt != null && player != null)
+                    {
+                        var lamp = Object.FindAnyObjectByType<OilLamp>();
+                        if (lamp != null) { lamp.isLit = true; lamp.oil = 1f; }
+                        // Out of sight on its level: a noise sends it to investigate.
+                        var zc = builder.WorldToCell(zt.transform.position);
+                        DescentHatch.Teleport(player.transform, lv1.EntranceWorld + new Vector3(1f, 0.1f, 1f));
+                        float w0 = Time.realtimeSinceStartup + 1f;
+                        while (Time.realtimeSinceStartup < w0) yield return null;
+                        Noise.Emit(zt.transform.position + Vector3.right, 5f);
+                        yield return null;
+                        Check(zt.Current == Zombie.State.Investigate || zt.Current == Zombie.State.Chase, $"a noise draws a zombie (state {zt.Current})");
+
+                        // In front of it with the lamp lit: it sees, chases and kills.
+                        var front = zt.transform.position + zt.transform.forward * 1.6f; // same corridor, no wall between
+                        if (!UnityEngine.AI.NavMesh.SamplePosition(front, out var fh, 2f, UnityEngine.AI.NavMesh.AllAreas)) fh.position = zt.transform.position;
+                        DescentHatch.Teleport(player.transform, fh.position + Vector3.up * 0.1f);
+                        player.transform.rotation = Quaternion.LookRotation(zt.transform.position - fh.position);
+                        bool chased = false;
+                        float lim = Time.realtimeSinceStartup + 6f;
+                        while (Time.realtimeSinceStartup < lim && !chased) { yield return null; chased = zt.Current == Zombie.State.Chase; }
+                        Check(chased, $"a zombie that sees a lit player chases (state {zt.Current})");
+                        lim = Time.realtimeSinceStartup + 12f;
+                        while (Time.realtimeSinceStartup < lim && gm.State != GameState.GameOver) yield return null;
+                        Check(gm.State == GameState.GameOver && gm.LastReason.Contains("muertos"), $"its touch kills, after the kill camera (state {gm.State}, '{gm.LastReason}')");
+                        Check(!DeathSequence.Playing, "kill camera finished");
+                        gm.StartGame();
+                        yield return null;
+                    }
+
                     // --- El Reflejo: memories -> chase -> acceptance -> victory ---
                     var boss = Object.FindAnyObjectByType<ReflectionBoss>();
                     Check(boss != null && boss.CurrentPhase == ReflectionBoss.Phase.Waiting, "El Reflejo waits in the ritual chamber");
@@ -300,7 +340,6 @@ namespace CatacombsDescent.EditorTools
                         while (Time.realtimeSinceStartup < w) yield return null;
                         Check(boss.CurrentPhase == ReflectionBoss.Phase.Memories, $"arrival starts phase 1 (got {boss.CurrentPhase})");
                         Check(gm.State == GameState.Playing, $"arriving at the bottom no longer wins by itself (got {gm.State})");
-                        Check(Object.FindAnyObjectByType<Pursuer>() == null, "regular Pursuer steps aside for the boss");
 
                         var who = player.GetComponent<PlayerInteractor>();
                         MemoryShard ByOrder(int o) { foreach (var s in boss.Shards) if (s.order == o) return s; return null; }

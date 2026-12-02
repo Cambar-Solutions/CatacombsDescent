@@ -23,6 +23,7 @@ namespace CatacombsDescent
         {
             _turning = true;
             GameAudio.Rumble(0.3f);
+            Noise.Emit(transform.position, 9f); // grinding iron carries through the water
             for (float t = 0f; t < 1f; t += Time.deltaTime / 1.6f)
             {
                 _wheel.localRotation = Quaternion.Euler(0f, 0f, -360f * Mathf.SmoothStep(0f, 1f, t)) * Quaternion.Euler(90f, 0f, 0f);

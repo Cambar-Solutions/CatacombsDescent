@@ -4,8 +4,8 @@ Todo en `Assets/_Game/`. Namespace `CatacombsDescent`. Sin assets externos salvo
 
 ## Flujo en runtime
 1. Escena `Scenes/Catacombs.unity` (generada por `Editor/CatacombsSceneGenerator.cs`: materiales, Player, cámara+linterna, GameManager, Pursuer, niebla).
-2. `DescentDirector.Start` (orden 0) llama `CatacombsBuilder.Build()` → 6 `LevelRef` (malla, `PropScatterer`).
-3. `LevelDirector` (orden 50, se autoinstala en escena) coloca gameplay y añade componentes al Player.
+2. `DescentDirector.Start` (orden 0) llama `CatacombsBuilder.Build()` → 6 `LevelRef` (laberinto, malla, `PropScatterer`).
+3. `LevelDirector` (orden 50, se autoinstala en escena): hornea NavMesh → `MissionDirector.Setup` por nivel (rejas, trampilla, misión) → notas/Colgados → aplica dificultad → `ZombieDirector.Populate`.
 4. `GameManager` controla estados; `GameUI` dibuja menús (IMGUI).
 
 ## Dónde va cada cosa
@@ -25,7 +25,10 @@ Todo en `Assets/_Game/`. Namespace `CatacombsDescent`. Sin assets externos salvo
 | Bajar de nivel + checkpoint | `Interaction/DescentHatch.cs` |
 | Puzzle Flamel | `Interaction/AlchemyPuzzle.cs` |
 | Personajes de la Asset Store (zombis), pose de ahorcado, animador | Scripts/Characters/CharacterLibrary.cs (CharacterLibrary.Spawn, HangedPose, ZombieAnimDriver); se arma con Editor/CharacterLibraryBuilder.cs. Paquetes fuera de git: 	ools/import-store-assets.ps1 |
-| Enemigos: Perseguidor / Colgados / Reflejo | `Systems/Pursuer.cs`, `Systems/HangedOne.cs`, `Systems/ReflectionBoss.cs` |
+| Zombis (Errante, Ahogado, El Ardiente), NavMesh, ruido, cámara de muerte | `AI/Zombie.cs`, `AI/ZombieDirector.cs` (cuántos y dónde), `AI/NavMeshBaker.cs`, `AI/Noise.cs` (`Noise.Emit`), `AI/DeathSequence.cs` |
+| Colgados / Reflejo (jefe) | `Systems/HangedOne.cs`, `Systems/ReflectionBoss.cs` |
+| Laberinto, zonas, rejas, nichos | `Generation/MazeCarver.cs`, `Generation/LevelGenerator.cs` (opciones por zona); `Interaction/IronGate.cs` |
+| Misiones por nivel, diario, HUD de objetivo | `Missions/MissionDirector.cs` (qué pide cada nivel), `Missions/Missions.cs`, `Interaction/Journal.cs`, `Missions/ObjectiveHud.cs` |
 | Cordura (lógica / efectos URP) | `Systems/SanitySystem.cs` / `Systems/SanityEffects.cs` + `Resources/SanityVolumeProfile.asset` |
 | Linterna, aceite, `Snuff` | `Scripts/OilLamp.cs`, `OilPickup.cs`, `LampHud.cs` |
 | Movimiento, `frozen`, `pitchLimit`, `canSprint` | `Scripts/CreativePlayer.cs`; postura `Systems/CrouchHide.cs`; `Systems/Stamina.cs` |

@@ -43,6 +43,7 @@ namespace CatacombsDescent
             if (builder == null) return;
             if (builder.Levels.Count == 0) builder.Build();
             Missions.Clear(); // a fresh scene starts every level's missions over
+            NavMeshBaker.Bake(builder); // level geometry only: gates and props carve or stay out
 
             var player = GameObject.FindWithTag("Player");
             if (player != null && player.GetComponent<PlayerInteractor>() == null)
@@ -66,6 +67,7 @@ namespace CatacombsDescent
             SaveSystem.Pending = null;
             if (save != null) GameSettings.Current = (Difficulty)Mathf.Clamp(save.difficulty, 0, 2);
             GameSettings.Apply();
+            ZombieDirector.Populate(builder); // after the difficulty is known
             GameManager.OnStateChanged += OnGameState;
             if (save != null && player != null) ApplySave(save, player.transform);
         }

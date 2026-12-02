@@ -91,9 +91,6 @@ namespace CatacombsDescent
         void BeginMemories()
         {
             CurrentPhase = Phase.Memories;
-            // The regular threats step aside: this confrontation is personal.
-            var pursuer = FindAnyObjectByType<Pursuer>();
-            if (pursuer != null) pursuer.gameObject.SetActive(false);
             var stalker = FindAnyObjectByType<StalkerShadow>();
             if (stalker != null) stalker.gameObject.SetActive(false);
 

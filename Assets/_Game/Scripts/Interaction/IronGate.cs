@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+using UnityEngine.AI;
 using CatacombsDescent.Generation;
 
 namespace CatacombsDescent
@@ -22,6 +23,7 @@ namespace CatacombsDescent
         public bool Sealed { get; private set; }
 
         Transform _bars;
+        NavMeshObstacle _block; // the dead cannot path through a closed gate either
         float _raise;
         Transform _player;
         DescentDirector _descent;
@@ -35,6 +37,7 @@ namespace CatacombsDescent
         {
             if (IsOpen || Sealed) return;
             IsOpen = true;
+            _block.enabled = false;
             if (instant) _bars.localPosition = Vector3.up * _raise;
             else
             {
@@ -48,6 +51,8 @@ namespace CatacombsDescent
         {
             Sealed = true;
             IsOpen = false;
+            _block.enabled = true;
+            Noise.Emit(transform.position, 18f);
             StartCoroutine(Move(0f, 0.18f));
             CameraFeel.Shake(0.7f);
             GameAudio.Rumble(1f);
@@ -109,6 +114,11 @@ namespace CatacombsDescent
             var box = bars.gameObject.AddComponent<BoxCollider>();
             box.center = new Vector3(0f, h * 0.5f, 0f);
             box.size = new Vector3(cs, h, 0.2f);
+            var block = root.AddComponent<NavMeshObstacle>();
+            block.shape = NavMeshObstacleShape.Box;
+            block.size = new Vector3(cs, h, 0.4f);
+            block.center = new Vector3(0f, h * 0.5f, 0f);
+            block.carving = true;
 
             var gate = root.AddComponent<IronGate>();
             gate.builder = builder;
@@ -116,6 +126,7 @@ namespace CatacombsDescent
             gate.gateIndex = gateIndex;
             gate.cell = c;
             gate._bars = bars;
+            gate._block = block;
             gate._raise = h + 0.2f;
             level.Protected.Add(c);
             return gate;

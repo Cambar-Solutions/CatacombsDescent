@@ -177,21 +177,42 @@ namespace CatacombsDescent.EditorTools
                 FaceOpenest(player, cam);
                 cam.transform.localRotation = Quaternion.Euler(4f, 0f, 0f);
                 yield return Wait(0.3f);
-                Vector3 front = player.position + player.forward * 3f;
-
-                var pursuer = Object.FindAnyObjectByType<Pursuer>(FindObjectsInactive.Include);
-                var ardiente = pursuer != null ? pursuer.transform.Find("ElArdiente") : null;
-                if (ardiente != null)
+                Vector3 front = player.position + player.forward * 3f;                Zombie ard = null;
+                foreach (var z in Object.FindObjectsByType<Zombie>(FindObjectsSortMode.None)) if (z.kind == ZombieKind.Ardiente) ard = z;
+                if (ard != null)
                 {
-                    pursuer.enabled = false;
-                    pursuer.gameObject.SetActive(true);
-                    foreach (Transform c in ardiente) c.gameObject.SetActive(true);
-                    foreach (var r in ardiente.GetComponentsInChildren<Renderer>(true)) r.enabled = true;
-                    ardiente.position = front;
-                    ardiente.rotation = Quaternion.LookRotation(player.position - front) * Quaternion.Euler(0f, 180f, 0f);
+                    ard.enabled = false;
+                    var agent = ard.GetComponent<UnityEngine.AI.NavMeshAgent>();
+                    if (agent != null) agent.enabled = false;
+                    ard.transform.position = front;
+                    var lookA = player.position - front; lookA.y = 0f;
+                    ard.transform.rotation = Quaternion.LookRotation(lookA);
                     yield return Wait(1.5f);
                     Capture(cam, "ardiente");
-                    ardiente.gameObject.SetActive(false);
+                    ard.gameObject.SetActive(false);
+                }
+
+                // An errante where it stands in the labyrinth, 4 m ahead in its corridor.
+                Zombie err = null;
+                foreach (var z in Object.FindObjectsByType<Zombie>(FindObjectsSortMode.None)) if (z.kind == ZombieKind.Errante && z.levelIndex == 1) err = z;
+                if (err != null)
+                {
+                    err.enabled = false;
+                    var ag = err.GetComponent<UnityEngine.AI.NavMeshAgent>();
+                    var zp = err.transform.position;
+                    Vector3 eye = zp + Vector3.up * 1.2f, bestDir = Vector3.forward;
+                    float best = 0f;
+                    for (int a = 0; a < 360; a += 30)
+                    {
+                        var d = Quaternion.Euler(0f, a, 0f) * Vector3.forward;
+                        float dd = Physics.Raycast(eye, d, out var rh, 6f) ? rh.distance : 6f;
+                        if (dd > best) { best = dd; bestDir = d; }
+                    }
+                    DescentHatch.Teleport(player, zp + bestDir * Mathf.Min(4f, best - 0.5f) + Vector3.up * 0.1f);
+                    err.transform.rotation = Quaternion.LookRotation(bestDir);
+                    LookAt(player, cam, zp + Vector3.up * 1.4f);
+                    yield return Wait(1.2f);
+                    Capture(cam, "errante");
                 }
 
                 var boss = Object.FindAnyObjectByType<ReflectionBoss>();
