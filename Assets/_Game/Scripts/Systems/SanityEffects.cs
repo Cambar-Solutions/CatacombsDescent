@@ -38,6 +38,9 @@ namespace CatacombsDescent
         /// <summary>0 = calm, 1 = sanity gone. Exposed for tests and other effects.</summary>
         public float Intensity { get; private set; }
 
+        /// <summary>0..1 fear from nearby threats (TensionFx); the screen closes in like low sanity.</summary>
+        public static float Tension;
+
         void Start()
         {
             _sanity = FindAnyObjectByType<SanitySystem>();
@@ -85,7 +88,7 @@ namespace CatacombsDescent
             float s = _sanity != null ? _sanity.Sanity : 1f;
             // Smooth so sanity ticks don't flicker the screen.
             _shown = Mathf.MoveTowards(_shown, s, Time.unscaledDeltaTime * 0.5f);
-            Apply(Mathf.Clamp01(1f - _shown / Mathf.Max(0.01f, onsetSanity)));
+            Apply(Mathf.Max(Mathf.Clamp01(1f - _shown / Mathf.Max(0.01f, onsetSanity)), Tension * 0.7f));
         }
 
         void Apply(float k)

@@ -42,6 +42,22 @@ namespace CatacombsDescent
 
         /// <summary>Looping zombie growl (shared by every corpse; each varies the pitch).</summary>
         public static AudioClip GrowlClip { get; private set; }
+        /// <summary>Looping heartbeat (lub-dub), driven by TensionFx.</summary>
+        public static AudioClip HeartbeatClip { get; private set; }
+
+        /// <summary>A single footstep played in 3D at <paramref name="pos"/> (something walking behind you).</summary>
+        public static void StepAt(Vector3 pos, float volume = 0.6f)
+        {
+            if (_instance == null) return;
+            AudioSource.PlayClipAtPoint(_instance._stepStone[_instance._rng.Next(_instance._stepStone.Length)], pos, volume);
+        }
+
+        /// <summary>A breathy whisper right next to <paramref name="pos"/>.</summary>
+        public static void WhisperAt(Vector3 pos, float volume = 0.9f)
+        {
+            if (_instance == null) return;
+            AudioSource.PlayClipAtPoint(_instance._breath, pos, volume);
+        }
 
         /// <summary>A terror stinger (scares, grabs, boss beats).</summary>
         public static void Sting(float volume = 1f)
@@ -78,6 +94,7 @@ namespace CatacombsDescent
             _menuDrone = MenuDrone();
             _choir = Choir();
             GrowlClip = Growl();
+            HeartbeatClip = Heartbeat();
 
             _steps = Source2D("Steps");
             _breathSrc = Source2D("Breath");
@@ -399,6 +416,22 @@ namespace CatacombsDescent
                 d[i] = bp * breath * breath * 1.4f;
             }
             return Make("Growl", Crossfade(d, Rate / 4));
+        }
+
+        // Heartbeat: two low thumps (lub-dub) per second, loopable.
+        AudioClip Heartbeat()
+        {
+            int n = Rate;
+            var d = new float[n];
+            for (int i = 0; i < n; i++)
+            {
+                float t = (float)i / Rate;
+                float lub = Mathf.Sin(2f * Mathf.PI * 52f * t) * Mathf.Exp(-t * 28f);
+                float t2 = t - 0.28f;
+                float dub = t2 > 0f ? 0.7f * Mathf.Sin(2f * Mathf.PI * 46f * t2) * Mathf.Exp(-t2 * 30f) : 0f;
+                d[i] = (lub + dub) * 0.9f;
+            }
+            return Make("Heartbeat", d);
         }
 
         static float Saw(float phase) => 2f * (phase - Mathf.Floor(phase + 0.5f));

@@ -188,6 +188,42 @@ namespace CatacombsDescent.EditorTools
                 Check(Object.FindObjectsByType<Telephone>(FindObjectsSortMode.None).Length == 3, "3 telephones in the infernal levels");
                 Check(Object.FindAnyObjectByType<CollapseChase>() != null, "narrow passage has the cave-in chase");
 
+                // --- Scares (phase 4): each one plays where it fits, without errors ---
+                var scares = player != null ? player.GetComponent<ScareDirector>() : null;
+                Check(scares != null && player.GetComponent<TensionFx>() != null, "ScareDirector and TensionFx on the Player");
+                if (scares != null)
+                {
+                    var lv0s = builder.Levels[0];
+                    DescentHatch.Teleport(player.transform, lv0s.EntranceWorld + new Vector3(1f, 0.1f, 1f));
+                    // Face the longest open corridor so the lunge has room.
+                    var pcam = player.GetComponentInChildren<Camera>();
+                    float bestD = 0f, bestYaw = 0f;
+                    for (int a = 0; a < 360; a += 15)
+                    {
+                        var d = Quaternion.Euler(0f, a, 0f) * Vector3.forward;
+                        float dd = Physics.Raycast(pcam.transform.position, d, out var rh, 20f) ? rh.distance : 20f;
+                        if (dd > bestD) { bestD = dd; bestYaw = a; }
+                    }
+                    player.transform.rotation = Quaternion.Euler(0f, bestYaw, 0f);
+                    yield return null;
+                    var slamp = Object.FindAnyObjectByType<OilLamp>();
+                    if (slamp != null) { slamp.isLit = true; slamp.oil = 1f; }
+                    foreach (ScareKind k in System.Enum.GetValues(typeof(ScareKind)))
+                    {
+                        bool played = scares.Play(k, force: true);
+                        if (k == ScareKind.LampDies && played)
+                        {
+                            float lw = Time.realtimeSinceStartup + 3f;
+                            bool snuffed = false;
+                            while (Time.realtimeSinceStartup < lw && !snuffed) { yield return null; snuffed = slamp.IsSnuffed; }
+                            Check(snuffed, "the lamp dies during the LampDies scare");
+                        }
+                        float sw = Time.realtimeSinceStartup + 15f;
+                        while (scares.Busy && Time.realtimeSinceStartup < sw) yield return null;
+                        Check(played && !scares.Busy, $"scare {k} plays and finishes (played={played})");
+                    }
+                }
+
                 // --- Real descent through the level-0 hatch ---
                 var interactor = player != null ? player.GetComponent<PlayerInteractor>() : null;
                 SaveSystem.ActiveSlot = TestSlot;
@@ -319,7 +355,14 @@ namespace CatacombsDescent.EditorTools
                         while (Time.realtimeSinceStartup < lim && !chased) { yield return null; chased = zt.Current == Zombie.State.Chase; }
                         Check(chased, $"a zombie that sees a lit player chases (state {zt.Current})");
                         lim = Time.realtimeSinceStartup + 12f;
-                        while (Time.realtimeSinceStartup < lim && gm.State != GameState.GameOver) yield return null;
+                        float maxTension = 0f;
+                        var tfx = player.GetComponent<TensionFx>();
+                        while (Time.realtimeSinceStartup < lim && gm.State != GameState.GameOver)
+                        {
+                            yield return null;
+                            if (tfx != null) maxTension = Mathf.Max(maxTension, tfx.Tension);
+                        }
+                        Check(maxTension > 0.1f, $"heartbeat tension rises with a zombie on you (max {maxTension:F2})");
                         Check(gm.State == GameState.GameOver && gm.LastReason.Contains("muertos"), $"its touch kills, after the kill camera (state {gm.State}, '{gm.LastReason}')");
                         Check(!DeathSequence.Playing, "kill camera finished");
                         gm.StartGame();

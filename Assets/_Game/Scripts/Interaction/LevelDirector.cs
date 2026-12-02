@@ -56,6 +56,10 @@ namespace CatacombsDescent
                 player.AddComponent<GameAudio>();
             if (player != null && player.GetComponent<LampDust>() == null)
                 player.AddComponent<LampDust>();
+            if (player != null && player.GetComponent<TensionFx>() == null)
+                player.AddComponent<TensionFx>();
+            if (player != null && player.GetComponent<ScareDirector>() == null)
+                player.AddComponent<ScareDirector>();
             if (FindAnyObjectByType<ObjectiveHud>() == null)
                 gameObject.AddComponent<ObjectiveHud>();
             if (FindAnyObjectByType<SanityEffects>() == null)

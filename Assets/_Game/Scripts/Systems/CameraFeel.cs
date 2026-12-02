@@ -26,10 +26,18 @@ namespace CatacombsDescent
         CreativePlayer _player;
         CrouchHide _crouch;
         Transform _cam;
+        Camera _camera;
+        float _baseFov, _punch;
         Vector3 _applied;
         Quaternion _appliedRot = Quaternion.identity;
         float _phase, _bobWeight;
         float _trauma;
+
+        /// <summary>Snap the view narrower (a jolt of focus on a scare); springs back in ~0.6 s.</summary>
+        public static void Punch(float degrees)
+        {
+            if (_instance != null) _instance._punch = Mathf.Max(_instance._punch, degrees);
+        }
 
         /// <summary>Add camera shake (0..1 trauma, decays over time). Safe without an instance.</summary>
         public static void Shake(float amount)
@@ -43,7 +51,7 @@ namespace CatacombsDescent
             _player = GetComponent<CreativePlayer>();
             _crouch = GetComponent<CrouchHide>();
             var cam = GetComponentInChildren<Camera>();
-            if (cam != null) _cam = cam.transform;
+            if (cam != null) { _cam = cam.transform; _camera = cam; _baseFov = cam.fieldOfView; }
         }
 
         void OnDestroy()
@@ -66,6 +74,11 @@ namespace CatacombsDescent
         void LateUpdate()
         {
             if (_cam == null) return;
+            if (_camera != null && !DeathSequence.Playing)
+            {
+                _punch = Mathf.MoveTowards(_punch, 0f, Time.unscaledDeltaTime * 30f);
+                _camera.fieldOfView = _baseFov - _punch;
+            }
             bool playing = GameManager.IsPlaying || GameManager.Instance == null;
 
             bool walking = playing && _player != null && _player.IsWalking;

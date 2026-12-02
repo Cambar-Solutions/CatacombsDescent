@@ -42,12 +42,14 @@ namespace CatacombsDescent
                 Quaternion from = cam.transform.rotation;
                 Quaternion to = Quaternion.LookRotation(face - cam.transform.position);
                 float fov = cam.fieldOfView;
-                for (float t = 0f; t < 1f; t += Time.deltaTime / 0.22f)
+                Time.timeScale = 0.35f; // the instant it gets you lasts a little too long
+                for (float t = 0f; t < 1f; t += Time.unscaledDeltaTime / 0.3f)
                 {
                     cam.transform.rotation = Quaternion.Slerp(from, to, t);
                     cam.fieldOfView = Mathf.Lerp(fov, fov * 0.6f, t);
                     yield return null;
                 }
+                Time.timeScale = 1f;
                 for (float t = 0f; t < 1.4f; t += Time.deltaTime)
                 {
                     cam.transform.rotation = Quaternion.LookRotation(face - cam.transform.position);

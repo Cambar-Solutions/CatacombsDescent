@@ -157,6 +157,37 @@ namespace CatacombsDescent.EditorTools
                 Capture(cam, shot);
             }
 
+            // Scares, captured at their peak.
+            var sd = player.GetComponent<ScareDirector>();
+            if (sd != null)
+            {
+                var lv0 = builder.Levels[0];
+                DescentHatch.Teleport(player, lv0.EntranceWorld + new Vector3(cs * 0.5f, 0.1f, cs * 0.5f));
+                FaceOpenest(player, cam);
+                cam.transform.localRotation = Quaternion.identity;
+                yield return Wait(0.5f);
+                if (sd.Play(ScareKind.FaceLunge, force: true))
+                {
+                    float lim = Time.realtimeSinceStartup + 6f;
+                    while (Time.realtimeSinceStartup < lim)
+                    {
+                        var a = GameObject.Find("ScareActorF");
+                        if (a != null && Vector3.Distance(a.GetComponentInChildren<Animator>().transform.position, cam.transform.position) < 2.2f) break;
+                        yield return null;
+                    }
+                    Capture(cam, "scare_face");
+                    while (sd.Busy && Time.realtimeSinceStartup < lim + 6f) yield return null;
+                }
+                if (sd.Play(ScareKind.HangedDrop, force: true))
+                {
+                    float lim = Time.realtimeSinceStartup + 12f;
+                    while (sd.Busy && Time.realtimeSinceStartup < lim) yield return null;
+                    cam.transform.localRotation = Quaternion.Euler(-12f, 0f, 0f);
+                    yield return Wait(0.3f);
+                    Capture(cam, "scare_drop");
+                }
+            }
+
             // A ghost face seen from its most visible distance (should float, no black box).
             var faceGo = GameObject.Find("GhostFace");
             if (faceGo != null)
