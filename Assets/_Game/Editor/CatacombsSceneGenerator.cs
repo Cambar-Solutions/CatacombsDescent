@@ -58,6 +58,9 @@ namespace CatacombsDescent.EditorTools
             var waterMat = BuildColorMaterial("Mat_Water", new Color(0.01f, 0.015f, 0.02f), 0.96f);
             if (!OssuaryTexture.Exists) OssuaryTexture.Bake();
             var ossuaryMat = BuildMaterial("Ossuary", "Mat_Ossuary", null, 0.3f);
+            // Rust, not polished metal: with a black environment a metallic surface
+            // reflects nothing and reads as pure black.
+            var ironMat = BuildColorMaterial("Mat_Iron", new Color(0.42f, 0.27f, 0.17f), 0.3f);
             BuildRuntimeMaterials();
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -73,6 +76,7 @@ namespace CatacombsDescent.EditorTools
             builder.clothMaterial = clothMat;
             builder.waterMaterial = waterMat;
             builder.ossuaryMaterial = ossuaryMat;
+            builder.ironMaterial = ironMat;
             builder.Build();
 
             // Ambient / lighting — near-total darkness per GDD. Only the torch
@@ -100,6 +104,7 @@ namespace CatacombsDescent.EditorTools
             cc.height = 1.7f;
             cc.radius = 0.3f;
             cc.center = new Vector3(0f, 0.85f, 0f);
+            cc.stepOffset = 0.5f; // climb out of the sunken water cells
             var player = playerGo.AddComponent<CreativePlayer>();
             player.flying = false; // start as the character, on foot
 

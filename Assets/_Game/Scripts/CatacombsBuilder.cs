@@ -30,7 +30,7 @@ namespace CatacombsDescent
         public float wallHeight = 2.6f;      // standard corridor height (level 0)
         public float minWallHeight = 1.9f;   // ceilings sink toward this as you descend
         public float crawlHeight = 1.1f;     // low ceiling forces crawling
-        public float floodDepth = 0.9f;      // how far Water sits below the floor
+        public float floodDepth = 0.45f;     // how far Water sits below the floor (climbable: < stepOffset)
         public float levelDrop = 12f;        // vertical gap between levels (marked descent)
 
         [Header("Surface irregularity")]
@@ -47,9 +47,10 @@ namespace CatacombsDescent
         public Material clothMaterial;   // burlap: Los Colgados
         public Material waterMaterial;   // black still water surface
         public Material ossuaryMaterial; // stacked bones and skulls (Paris ossuary walls)
+        public Material ironMaterial;    // rusted iron: gates, valves
 
         [Tooltip("Height of the water surface above a flooded cell's sunken floor.")]
-        public float waterLevel = 0.65f;
+        public float waterLevel = 0.35f;
 
         [Header("Detail")]
         public bool scatterProps = true;
@@ -260,27 +261,6 @@ namespace CatacombsDescent
             return new Vector2Int(cx, cy);
         }
 
-        /// <summary>
-        /// Nearest walkable cell to <paramref name="cell"/> within a level's floor
-        /// plan (searched in growing rings, up to 2 cells out). Returns a cell with
-        /// x == int.MinValue if none is close — so the trail never logs a cell that
-        /// can't be collapsed. Cheap: at most a 5x5 scan.
-        /// </summary>
-        public Vector2Int NearestWalkable(int levelIndex, Vector2Int cell)
-        {
-            if (levelIndex < 0 || levelIndex >= Levels.Count)
-                return new Vector2Int(int.MinValue, int.MinValue);
-            var map = Levels[levelIndex].Result.Map;
-            if (map.IsWalkable(cell.x, cell.y)) return cell;
-            for (int r = 1; r <= 2; r++)
-            for (int dy = -r; dy <= r; dy++)
-            for (int dx = -r; dx <= r; dx++)
-            {
-                int x = cell.x + dx, y = cell.y + dy;
-                if (map.IsWalkable(x, y)) return new Vector2Int(x, y);
-            }
-            return new Vector2Int(int.MinValue, int.MinValue);
-        }
 
         /// <summary>
         /// Collapse one walkable cell of a level: drops a stone block (with
@@ -329,41 +309,6 @@ namespace CatacombsDescent
             return true;
         }
 
-        /// <summary>
-        /// True if turning <paramref name="cell"/> to rock would leave the level
-        /// exit unreachable from <paramref name="from"/>. Used to stop a cave-in
-        /// from soft-locking the player (e.g. after walking into a dead end and
-        /// turning back along the only route).
-        /// </summary>
-        public bool WouldCutOffExit(int levelIndex, Vector2Int cell, Vector2Int from)
-        {
-            if (levelIndex < 0 || levelIndex >= Levels.Count) return false;
-            var res = Levels[levelIndex].Result;
-            var map = res.Map;
-            if (!map.InBounds(from.x, from.y) || !map.IsWalkable(from.x, from.y)) return false;
-            if (from == cell) return true;
-
-            var seen = new bool[map.Width * map.Height];
-            var queue = new Queue<Vector2Int>();
-            queue.Enqueue(from);
-            seen[from.y * map.Width + from.x] = true;
-            while (queue.Count > 0)
-            {
-                var p = queue.Dequeue();
-                if (p == res.Exit) return false;
-                for (int d = 0; d < 4; d++)
-                {
-                    int nx = p.x + (d == 0 ? 1 : d == 1 ? -1 : 0);
-                    int ny = p.y + (d == 2 ? 1 : d == 3 ? -1 : 0);
-                    if (!map.IsWalkable(nx, ny) || (nx == cell.x && ny == cell.y)) continue;
-                    int i = ny * map.Width + nx;
-                    if (seen[i]) continue;
-                    seen[i] = true;
-                    queue.Enqueue(new Vector2Int(nx, ny));
-                }
-            }
-            return true;
-        }
 
         public void Clear()
         {
@@ -475,14 +420,22 @@ namespace CatacombsDescent
                 float wallTop = ceilMax + 0.1f;
                 float wallBase = baseFloor - floorJitter - 0.1f;
                 float wh = wallTop - wallBase;
-                if (map.Get(x, y - 1) == Cell.Rock) // south face
-                    walls.AddWall(new Vector3(fx, wallBase, fz), new Vector3(fx + cellSize, wallBase, fz), wh);
-                if (map.Get(x, y + 1) == Cell.Rock) // north face
-                    walls.AddWall(new Vector3(fx + cellSize, wallBase, fz + cellSize), new Vector3(fx, wallBase, fz + cellSize), wh);
-                if (map.Get(x - 1, y) == Cell.Rock) // west face
-                    walls.AddWall(new Vector3(fx, wallBase, fz + cellSize), new Vector3(fx, wallBase, fz), wh);
-                if (map.Get(x + 1, y) == Cell.Rock) // east face
-                    walls.AddWall(new Vector3(fx + cellSize, wallBase, fz), new Vector3(fx + cellSize, wallBase, fz + cellSize), wh);
+                // Where a low crawl roof meets this taller cell, a stone lintel
+                // closes the gap between the two ceilings.
+                float lintelBase = crawlHeight - 0.05f, lintelH = wallTop - lintelBase;
+                void Face(int nx, int ny, Vector3 p0, Vector3 p1)
+                {
+                    Cell n = map.Get(nx, ny);
+                    if (n == Cell.Rock) walls.AddWall(p0 + Vector3.up * wallBase, p1 + Vector3.up * wallBase, wh);
+                    else if (!crawl && n == Cell.Crawl) walls.AddWall(p0 + Vector3.up * lintelBase, p1 + Vector3.up * lintelBase, lintelH);
+                    // Sunken water next to dry ground: close the step so the void below never shows.
+                    if (c == Cell.Water && n != Cell.Water && n != Cell.Rock)
+                        walls.AddWall(p0 + Vector3.up * wallBase, p1 + Vector3.up * wallBase, floorJitter - wallBase);
+                }
+                Face(x, y - 1, new Vector3(fx, 0f, fz), new Vector3(fx + cellSize, 0f, fz));                                   // south
+                Face(x, y + 1, new Vector3(fx + cellSize, 0f, fz + cellSize), new Vector3(fx, 0f, fz + cellSize));             // north
+                Face(x - 1, y, new Vector3(fx, 0f, fz + cellSize), new Vector3(fx, 0f, fz));                                   // west
+                Face(x + 1, y, new Vector3(fx + cellSize, 0f, fz), new Vector3(fx + cellSize, 0f, fz + cellSize));             // east
             }
 
             bool infernal = level.Zone == ZoneKind.InfernalLevels || level.Zone == ZoneKind.TheBottom;

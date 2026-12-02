@@ -98,6 +98,41 @@ namespace CatacombsDescent.EditorTools
                 Capture(cam, "colgado");
             }
 
+            // A gate and a hiding niche on level 0, seen from the corridor.
+            {
+                var lv0 = builder.Levels[0];
+                var res = lv0.Result;
+                if (res.Gates.Count > 0)
+                {
+                    int gi = res.MainPath.IndexOf(res.Gates[0]);
+                    var from = res.MainPath[Mathf.Max(0, gi - 2)];
+                    IronGate gate = null;
+                    foreach (var g in Object.FindObjectsByType<IronGate>(FindObjectsSortMode.None))
+                        if (g.levelIndex == 0 && g.gateIndex == 0) gate = g;
+                    if (gate != null) gate.GetType().GetMethod("Slam", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.Invoke(gate, null);
+                    DescentHatch.Teleport(player, CellWorld(builder, lv0, from) + Vector3.up * 0.1f);
+                    LookAt(player, cam, CellWorld(builder, lv0, res.Gates[0]) + Vector3.up * 1.2f);
+                    // Game time can run slower than real time in batch mode: wait for the bars to land.
+                    var bars = gate != null ? gate.transform.Find("Bars") : null;
+                    float limit = Time.realtimeSinceStartup + 8f;
+                    while (bars != null && bars.localPosition.y > 0.01f && Time.realtimeSinceStartup < limit) yield return null;
+                    yield return Wait(0.3f);
+                    Capture(cam, "gate");
+                }
+                if (res.Niches.Count > 0)
+                {
+                    var n = res.Niches[0];
+                    Vector2Int open = n;
+                    foreach (var d in new[] { Vector2Int.right, Vector2Int.left, Vector2Int.up, Vector2Int.down })
+                        if (res.Map.IsWalkable(n.x + d.x, n.y + d.y)) open = n + d * 2;
+                    if (!res.Map.IsWalkable(open.x, open.y)) open = (open + n) / 2;
+                    DescentHatch.Teleport(player, CellWorld(builder, lv0, open) + Vector3.up * 0.1f);
+                    LookAt(player, cam, CellWorld(builder, lv0, n) + Vector3.up * 0.5f);
+                    yield return Wait(1f);
+                    Capture(cam, "niche");
+                }
+            }
+
             // A ghost face seen from its most visible distance (should float, no black box).
             var faceGo = GameObject.Find("GhostFace");
             if (faceGo != null)
@@ -169,6 +204,9 @@ namespace CatacombsDescent.EditorTools
             doneWater:
             Debug.Log("[Shots] done -> Logs/shots");
         }
+
+        static Vector3 CellWorld(CatacombsBuilder b, CatacombsBuilder.LevelRef lv, Vector2Int c)
+            => new Vector3((c.x + 0.5f) * b.cellSize, lv.TopY, (c.y + 0.5f) * b.cellSize);
 
         /// <summary>Yaw toward the longest clear ray so the shot looks down a tunnel, not at a wall.</summary>
         static void FaceOpenest(Transform player, Camera cam)

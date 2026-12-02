@@ -126,6 +126,9 @@ namespace CatacombsDescent
                         AlchemyPuzzle.Create(builder, level, hatch, builder.seed);
                 }
 
+                for (int g = 0; g < level.Result.Gates.Count; g++)
+                    IronGate.Create(builder, level, i, g, builder.ironMaterial).Open(instant: true);
+
                 var notes = NoteLibrary.ForZone(level.Zone);
                 for (int n = 0; n < notes.Count; n++)
                 {
