@@ -619,10 +619,27 @@ def ctx_module(m):
             f'<p class="lede">{html.escape(m["sum"])}</p></header>{cards}</section>')
 
 
-def page(filename, title, kicker, intro, how, body, placeholder, quick=()):
+def page(filename, title, kicker, intro, how, body, placeholder=None, quick=()):
     tabs = "".join(f'<a href="{href}"{" aria-current=\"page\"" if href == filename else ""}>{label}</a>' for href, label in TABS)
     search = (f'<label class="search"><span>Buscar</span><input type="search" class="q-input" '
-              f'placeholder="{placeholder}" autocomplete="off"></label>')
+              f'placeholder="{placeholder}" autocomplete="off"></label>') if placeholder else ""
+    floating = f"""<button class="fab" type="button" aria-label="Buscar" aria-controls="sheet" aria-expanded="false">
+  <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+  <span class="fab-q" hidden></span>
+</button>
+<div class="sheet" id="sheet" role="dialog" aria-label="Buscar en el manual" hidden>
+  <div class="sheet-head">
+    <input type="search" class="q-input" placeholder="{placeholder}" autocomplete="off" enterkeyhint="search" aria-label="Buscar">
+    <button type="button" class="sheet-close" aria-label="Cerrar">Cerrar</button>
+  </div>
+  <p class="sheet-label">Búsquedas rápidas</p>
+  <div class="chips">{"".join(f'<button type="button" class="chip" data-q="{html.escape(q)}">{html.escape(q)}</button>' for q in quick)}</div>
+  <div class="sheet-actions">
+    <button type="button" class="sheet-clear">Limpiar</button>
+    <button type="button" class="sheet-go">Ver resultados</button>
+  </div>
+</div>
+""" if placeholder else ""
     doc = f"""<!doctype html>
 <html lang="es">
 <head>
@@ -655,23 +672,7 @@ def page(filename, title, kicker, intro, how, body, placeholder, quick=()):
 </div>
 <footer>As Above, So Below: Descenso. Cambar Solutions. Unity 6 con URP. Generado con tools/make-manual.py desde el código del repositorio:
 <a href="https://github.com/Cambar-Solutions/CatacombsDescent">github.com/Cambar-Solutions/CatacombsDescent</a></footer>
-<button class="fab" type="button" aria-label="Buscar" aria-controls="sheet" aria-expanded="false">
-  <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
-  <span class="fab-q" hidden></span>
-</button>
-<div class="sheet" id="sheet" role="dialog" aria-label="Buscar en el manual" hidden>
-  <div class="sheet-head">
-    <input type="search" class="q-input" placeholder="{placeholder}" autocomplete="off" enterkeyhint="search" aria-label="Buscar">
-    <button type="button" class="sheet-close" aria-label="Cerrar">Cerrar</button>
-  </div>
-  <p class="sheet-label">Búsquedas rápidas</p>
-  <div class="chips">{"".join(f'<button type="button" class="chip" data-q="{html.escape(q)}">{html.escape(q)}</button>' for q in quick)}</div>
-  <div class="sheet-actions">
-    <button type="button" class="sheet-clear">Limpiar</button>
-    <button type="button" class="sheet-go">Ver resultados</button>
-  </div>
-</div>
-<script>{JS}</script>
+{floating}<script>{JS}</script>
 </body>
 </html>
 """
@@ -694,9 +695,8 @@ page("index.html", "As Above, So Below: Descenso", "Cómo funciona el código",
 ctx_count = sum(len(m["cards"]) for m in CONTEXT)
 page("contexto.html", "As Above, So Below: Descenso", "Contexto del juego",
      "La historia, los niveles, los enemigos, la ficha técnica, los números clave y lo que hay que tener en cuenta antes de la defensa.",
-     "Busca una palabra (por ejemplo <em>Reflejo</em>, <em>semilla</em> o <em>licencia</em>).",
-     "".join(ctx_module(m) for m in CONTEXT), "Reflejo, semilla, licencia…",
-     ["historia", "niveles", "Reflejo", "Ardiente", "Unity", "semilla", "zombis", "licencia", "rendimiento", "ejecutar"])
+     "Para responder una pregunta rápido, usa el buscador de la pestaña <a href=\"index.html\">Código</a>.",
+     "".join(ctx_module(m) for m in CONTEXT))
 
 for w in WARN:
     print("AVISO:", w)
