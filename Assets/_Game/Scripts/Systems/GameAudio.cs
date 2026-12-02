@@ -4,14 +4,13 @@ using CatacombsDescent.Generation;
 namespace CatacombsDescent
 {
     /// <summary>
-    /// The game's sound design (GDD §23), synthesised into AudioClips at
-    /// startup like <see cref="HorrorAmbience"/>, so the project needs no audio
-    /// assets:
-    ///   - Footsteps over bone/stone, splashes in flooded cells; rate and
-    ///     loudness follow walk / run / crouch / crawl.
-    ///   - Breathing that grows with exhaustion and low sanity.
-    ///   - Water drips placed around the player in 3D.
-    ///   - Stingers for terror peaks, a rumble for cave-ins.
+    /// The game's sound design (GDD §23). Recorded clips from <see cref="SoundBank"/>
+    /// where available, synthesised ones as fallback:
+    ///   - Footsteps on stone (softer when crouching or crawling), splashes in water.
+    ///   - Frightened breathing that grows with exhaustion and low sanity.
+    ///   - Drips around the player in 3D, a cave ambience per depth, and distant
+    ///     lamentos: moans from somewhere in the labyrinth.
+    ///   - Stingers and screams for terror peaks, a rumble for cave-ins.
     ///   - Music only where the GDD asks: a low drone on the menu and a
     ///     restrained choir on the ending. Gameplay itself stays near-silent.
     /// Others call the static <see cref="Sting"/>, <see cref="Rumble"/>.
@@ -37,7 +36,9 @@ namespace CatacombsDescent
         SanitySystem _sanity;
         CatacombsBuilder _builder;
         System.Random _rng;
-        float _stepTimer, _nextDrip;
+        float _stepTimer, _nextDrip, _nextBreath, _nextLament = 20f;
+        AudioSource _ambience;
+        int _ambienceLevel = -1;
         GameState _lastState = (GameState)(-1);
 
         /// <summary>Looping zombie growl (shared by every corpse; each varies the pitch).</summary>
@@ -49,15 +50,27 @@ namespace CatacombsDescent
         public static void StepAt(Vector3 pos, float volume = 0.6f)
         {
             if (_instance == null) return;
-            AudioSource.PlayClipAtPoint(_instance._stepStone[_instance._rng.Next(_instance._stepStone.Length)], pos, volume);
+            if (!SoundBank.PlayAt(SoundBank.StepsStone, pos, volume))
+                AudioSource.PlayClipAtPoint(_instance._stepStone[_instance._rng.Next(_instance._stepStone.Length)], pos, volume);
         }
 
         /// <summary>A breathy whisper right next to <paramref name="pos"/>.</summary>
         public static void WhisperAt(Vector3 pos, float volume = 0.9f)
         {
             if (_instance == null) return;
-            AudioSource.PlayClipAtPoint(_instance._breath, pos, volume);
+            if (!SoundBank.PlayAt(SoundBank.Breath, pos, volume)) AudioSource.PlayClipAtPoint(_instance._breath, pos, volume);
         }
+
+        /// <summary>A monstrous scream right in your face (jump scares, being caught).</summary>
+        public static void Scream(float volume = 1f)
+        {
+            var clip = SoundBank.Pick(SoundBank.Monster);
+            if (_instance != null && clip != null) _instance._oneShot2D.PlayOneShot(clip, volume);
+            else Sting(volume);
+        }
+
+        /// <summary>A recorded one-shot of <paramref name="group"/> at a world point.</summary>
+        public static void At(string group, Vector3 pos, float volume = 1f) => SoundBank.PlayAt(group, pos, volume);
 
         /// <summary>A terror stinger (scares, grabs, boss beats).</summary>
         public static void Sting(float volume = 1f)
@@ -105,6 +118,8 @@ namespace CatacombsDescent
             _music = Source2D("Music");
             _music.loop = true;
             _music.ignoreListenerPause = true;
+            _ambience = Source2D("Ambience");
+            _ambience.loop = true;
 
             var dripGo = new GameObject("Drip3D");
             dripGo.transform.SetParent(transform, false);
@@ -142,6 +157,8 @@ namespace CatacombsDescent
             Footsteps();
             Breathing();
             Drips();
+            Ambience();
+            Laments();
         }
 
         void OnState(GameState s)
@@ -152,10 +169,12 @@ namespace CatacombsDescent
                     PlayMusic(_menuDrone, true);
                     break;
                 case GameState.Victory:
+                    _ambience.Stop();
                     PlayMusic(_choir, false);
                     break;
                 case GameState.GameOver:
                     _music.Stop();
+                    _ambience.Stop();
                     Sting(0.8f);
                     break;
                 case GameState.Playing:
@@ -184,12 +203,14 @@ namespace CatacombsDescent
             if (_stepTimer > 0f) return;
             _stepTimer = interval;
 
-            var set = InWater() ? _stepWater : _stepStone;
+            bool water = InWater();
+            var recorded = SoundBank.Pick(crawl || crouch ? SoundBank.StepsDust : SoundBank.StepsStone);
+            var clip = water ? _stepWater[_rng.Next(_stepWater.Length)] : recorded != null ? recorded : _stepStone[_rng.Next(_stepStone.Length)];
             _steps.pitch = 0.9f + (float)_rng.NextDouble() * 0.2f;
-            _steps.PlayOneShot(set[_rng.Next(set.Length)], vol);
+            _steps.PlayOneShot(clip, vol * (recorded != null && !water ? 1.6f : 1f));
             // What the dead hear: running and splashing carry far, crawling barely at all.
             float heard = _player.IsSprinting ? 11f : crawl ? 1f : crouch ? 2f : 5f;
-            Noise.Emit(transform.position, set == _stepWater ? heard * 1.6f : heard);
+            Noise.Emit(transform.position, water ? heard * 1.6f : heard);
         }
 
         bool InWater()
@@ -210,6 +231,16 @@ namespace CatacombsDescent
             float tired = _stamina != null ? 1f - _stamina.Value : 0f;
             float scared = _sanity != null ? Mathf.Clamp01(1f - _sanity.Sanity / 0.5f) : 0f;
             float k = Mathf.Max(tired, scared);
+            // Recorded frightened breaths, closer together the worse it gets.
+            if (SoundBank.Get(SoundBank.Breath).Length > 0)
+            {
+                if (k > 0.25f && (_nextBreath -= Time.deltaTime) <= 0f)
+                {
+                    _nextBreath = Mathf.Lerp(3.2f, 1.3f, k);
+                    _oneShot2D.PlayOneShot(SoundBank.Pick(SoundBank.Breath), breathVolume * k * 1.4f);
+                }
+                return;
+            }
             float target = k > 0.25f ? breathVolume * k : 0f;
             _breathSrc.volume = Mathf.MoveTowards(_breathSrc.volume, target, Time.deltaTime * 0.6f);
             _breathSrc.pitch = 1f + 0.35f * k;
@@ -225,7 +256,43 @@ namespace CatacombsDescent
             float a = (float)(_rng.NextDouble() * Mathf.PI * 2f);
             _drip3D.transform.position = transform.position + new Vector3(Mathf.Cos(a), 0.8f, Mathf.Sin(a)) * (2f + (float)_rng.NextDouble() * 6f);
             _drip3D.pitch = 0.85f + (float)_rng.NextDouble() * 0.3f;
-            _drip3D.PlayOneShot(_drips[_rng.Next(_drips.Length)], dripVolume);
+            var drip = SoundBank.Pick(SoundBank.Drip);
+            _drip3D.PlayOneShot(drip != null ? drip : _drips[_rng.Next(_drips.Length)], dripVolume);
+        }
+
+        /// <summary>A bed of sound under the silence: dripping caves above, a breathing hell below.</summary>
+        void Ambience()
+        {
+            int level = Missions.CurrentLevel;
+            if (level == _ambienceLevel && _ambience.isPlaying) return;
+            _ambienceLevel = level;
+            var clip = SoundBank.Pick(level >= 4 ? SoundBank.AmbienceHell : SoundBank.AmbienceCave);
+            if (clip == null) return;
+            _ambience.clip = clip;
+            _ambience.volume = level >= 4 ? 0.35f : 0.22f;
+            _ambience.Play();
+        }
+
+        /// <summary>Lamentos: a moan from somewhere in the labyrinth, low and far, now and then.</summary>
+        void Laments()
+        {
+            if ((_nextLament -= Time.deltaTime) > 0f) return;
+            _nextLament = 14f + (float)_rng.NextDouble() * 18f;
+            var clip = SoundBank.Pick(Missions.CurrentLevel >= 4 && _rng.NextDouble() < 0.3 ? SoundBank.Laugh : SoundBank.Zombie);
+            if (clip == null) return;
+            float a = (float)(_rng.NextDouble() * Mathf.PI * 2f);
+            var go = new GameObject("Lament");
+            go.transform.position = transform.position + new Vector3(Mathf.Cos(a), 0.5f, Mathf.Sin(a)) * (12f + (float)_rng.NextDouble() * 8f);
+            var src = go.AddComponent<AudioSource>();
+            src.clip = clip;
+            src.spatialBlend = 1f;
+            src.rolloffMode = AudioRolloffMode.Linear;
+            src.minDistance = 4f;
+            src.maxDistance = 30f;
+            src.pitch = 0.6f + (float)_rng.NextDouble() * 0.2f; // slowed down: a voice that isn't quite human
+            src.volume = 0.55f;
+            src.Play();
+            Destroy(go, clip.length / src.pitch + 0.2f);
         }
 
         // ------------------------------------------------------------- synthesis

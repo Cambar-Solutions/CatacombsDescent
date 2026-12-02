@@ -276,6 +276,8 @@ namespace CatacombsDescent.EditorTools
                           && Mathf.Abs(drainNow / drainNormal - 0.6f) < 0.01f,
                           $"save restores difficulty; Explorador drains less oil (x{(drainNormal > 0f ? drainNow / drainNormal : 0f):F2})");
                     Check(player != null && player.GetComponent<GameAudio>() != null, "GameAudio on Player");
+                    Check(SoundBank.Get(SoundBank.Zombie).Length >= 5 && SoundBank.Get(SoundBank.StepsStone).Length >= 6
+                          && SoundBank.Get(SoundBank.Breath).Length >= 10, "recorded sounds load (zombies, steps, breathing)");
                     GameSettings.Current = Difficulty.Normal;
                     if (player != null && builder != null && builder.Levels.Count > 1)
                     {

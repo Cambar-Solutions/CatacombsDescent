@@ -155,9 +155,6 @@ namespace CatacombsDescent.EditorTools
             int faceCount = Mathf.Clamp(builder.FaceSpots.Count / 20, 16, 60);
             faces.Configure(faceCount, builder.seed ^ 0x1F2E3D, new Color(0.86f, 0.84f, 0.80f));
 
-            // Faint, occasional horror sounds (procedural) — whispers/creaks that
-            // often come from behind, so it feels like something follows you.
-            playerGo.AddComponent<HorrorAmbience>();
 
             // A dark stalking figure that shows at the edge of vision / end of a
             // tunnel and slips away when looked at. Same deal: configured here,

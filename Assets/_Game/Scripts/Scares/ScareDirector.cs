@@ -119,7 +119,7 @@ namespace CatacombsDescent
                 actor.transform.rotation = Quaternion.LookRotation(-fwd);
                 actor.Play(ZombieAnimDriver.Attack, 1f, 1.6f);
             }
-            GameAudio.Sting(1f);
+            GameAudio.Scream(1f);
             CameraFeel.Punch(14f);
             for (float t = 0f; t < 1f; t += Time.deltaTime / 0.28f)
             {
@@ -168,7 +168,7 @@ namespace CatacombsDescent
                 yield return null;
             }
             body.position = new Vector3(spot.x, endY, spot.z);
-            GameAudio.Rumble(0.4f);
+            GameAudio.At(SoundBank.BoneCrack, body.position, 1f); // the neck snaps on the rope
             GameAudio.Sting(0.9f);
             CameraFeel.Shake(0.7f);
             CameraFeel.Punch(10f);
@@ -205,7 +205,7 @@ namespace CatacombsDescent
                 actor.Play(ZombieAnimDriver.Idle, 0f, 0.05f);
             }
             while (_lamp.IsSnuffed) yield return null;
-            GameAudio.Sting(1f);
+            GameAudio.Scream(0.9f);
             CameraFeel.Punch(12f);
             CameraFeel.Shake(0.5f);
             LoseSanity(0.1f);

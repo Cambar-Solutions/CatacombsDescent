@@ -33,7 +33,7 @@ Todo en `Assets/_Game/`. Namespace `CatacombsDescent`. Sin assets externos salvo
 | Linterna, aceite, `Snuff` | `Scripts/OilLamp.cs`, `OilPickup.cs`, `LampHud.cs` |
 | Movimiento, `frozen`, `pitchLimit`, `canSprint` | `Scripts/CreativePlayer.cs`; postura `Systems/CrouchHide.cs`; `Systems/Stamina.cs` |
 | Head-bob / `CameraFeel.Shake` | `Systems/CameraFeel.cs` |
-| Audio (`GameAudio.Sting/Rumble`, pasos, música) | `Systems/GameAudio.cs`; ambiente `Systems/HorrorAmbience.cs` |
+| Audio (`GameAudio.Sting/Scream/Rumble/At`, pasos, respiración, ambiente, lamentos, música) | `Systems/GameAudio.cs`; grabaciones en `Resources/Audio/<grupo>` vía `Systems/SoundBank.cs` (`tools/fetch-sounds.ps1`, créditos en `CREDITS.md`) |`n| Sustos y tensión (latido) | `Scares/ScareDirector.cs` (`Play(ScareKind)`), `Scares/TensionFx.cs` |
 | Guardado / opciones / dificultad | `Systems/SaveSystem.cs`, `Systems/GameSettings.cs` |
 | Menús, splash, opciones | `Systems/GameUI.cs` |
 

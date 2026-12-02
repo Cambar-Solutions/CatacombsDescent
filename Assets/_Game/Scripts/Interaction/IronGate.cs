@@ -42,6 +42,7 @@ namespace CatacombsDescent
             else
             {
                 StartCoroutine(Move(_raise, 2.2f));
+                GameAudio.At(SoundBank.Gate, transform.position + Vector3.up, 1f);
                 CameraFeel.Shake(0.25f);
                 GameAudio.Rumble(0.5f);
             }
@@ -56,6 +57,7 @@ namespace CatacombsDescent
             StartCoroutine(Move(0f, 0.18f));
             CameraFeel.Shake(0.7f);
             GameAudio.Rumble(1f);
+            GameAudio.At(SoundBank.Gate, transform.position + Vector3.up, 1f);
             HudMessage.Show("La reja cae detrás de ti. No hay vuelta atrás.", 3.5f);
         }
 

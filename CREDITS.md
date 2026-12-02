@@ -1,9 +1,16 @@
-﻿# CrÃ©ditos de assets
+# Créditos de assets
 
-Todas las texturas son CC0 (dominio pÃºblico).
+## Texturas (CC0, dominio público)
+- `castle_brick_01`, `hessian_230`, `clay_plaster`: [Poly Haven](https://polyhaven.com) (descarga: `tools/fetch-assets.ps1`).
+- `Bricks075A`, `PavingStones131`, `Rock030`: [ambientCG](https://ambientcg.com).
+- Textura de osario (huesos y cráneos): generada por código (`Assets/_Game/Editor/OssuaryTexture.cs`).
 
-- `castle_brick_01`: Poly Haven, https://polyhaven.com/a/castle_brick_01 (damp sewer brick walls)
-- `hessian_230`: Poly Haven, https://polyhaven.com/a/hessian_230 (hood and clothes of Los Colgados, rope)
-- `clay_plaster`: Poly Haven, https://polyhaven.com/a/clay_plaster (porous surface for bones and skulls (tinted))
-- `brick_wall_10`: Poly Haven, https://polyhaven.com/a/brick_wall_10 (dark weathered walls for the infernal levels)
-- Texturas previas (`Bricks075A`, `PavingStones131`, `Rock030`): ambientCG, https://ambientcg.com (CC0)
+## Sonido (descarga: `tools/fetch-sounds.ps1`)
+- **Horror Sound Effects Library** por Little Robot Sound Factory ([www.littlerobotsoundfactory.com](http://www.littlerobotsoundfactory.com)), licencia [CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/). Fuente: [OpenGameArt](https://opengameart.org/content/horror-sound-effects-library). Se usan sin modificar (el juego cambia su tono y volumen al reproducirlos): zombis, monstruos, respiración asustada, goteo, huesos rotos, reja, risas y ambientes.
+- **Fantozzi's Footsteps (Grass/Sand & Stone)** por Fantozzi, CC0. Fuente: [OpenGameArt](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone).
+- Latido, timbre de teléfono, música del menú y del final: sintetizados por código (`GameAudio.cs`, `Telephone.cs`).
+
+## Personajes (Unity Asset Store, licencia estándar de la Asset Store; incluidos solo en el ejecutable)
+- FREE Zombie Male AAB (Studio New Punch).
+- Free Female Zombie (AisenCorporation).
+- Zombie Monster Animations FREE (Kevin Iglesias).

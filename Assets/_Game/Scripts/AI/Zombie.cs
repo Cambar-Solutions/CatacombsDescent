@@ -60,14 +60,15 @@ namespace CatacombsDescent
             Noise.Emitted += OnNoise;
 
             _voice = gameObject.AddComponent<AudioSource>();
-            _voice.clip = GameAudio.GrowlClip;
-            _voice.loop = true;
             _voice.spatialBlend = 1f;
             _voice.rolloffMode = AudioRolloffMode.Linear;
             _voice.minDistance = 1.5f;
-            _voice.maxDistance = 18f;
+            _voice.maxDistance = 20f;
             _voice.pitch = Random.Range(0.8f, 1.05f);
             _voice.volume = 0.5f;
+            // Recorded groans come in bursts; without them, the synthesised growl loops.
+            _recorded = SoundBank.Get(SoundBank.Zombie).Length > 0;
+            if (!_recorded) { _voice.clip = GameAudio.GrowlClip; _voice.loop = true; }
 
             if (kind == ZombieKind.Ahogado) Enter(State.Dormant);
             else Enter(State.Patrol);
@@ -75,14 +76,32 @@ namespace CatacombsDescent
 
         void OnDestroy() => Noise.Emitted -= OnNoise;
 
+        bool _recorded;
+        float _nextGroan;
+
+        /// <summary>Groans now and then; more often, and louder, while hunting you.</summary>
+        void Voice(bool on)
+        {
+            if (!_recorded)
+            {
+                if (on && _voice.clip != null && !_voice.isPlaying) _voice.Play();
+                else if (!on && _voice.isPlaying) _voice.Stop();
+                return;
+            }
+            if (!on || _voice.isPlaying || (_nextGroan -= Time.deltaTime) > 0f) return;
+            bool hunting = Current == State.Chase;
+            _nextGroan = hunting ? Random.Range(1.2f, 2.5f) : Random.Range(4f, 9f);
+            var clip = SoundBank.Pick(hunting && Random.value < 0.4f ? SoundBank.Monster : SoundBank.Zombie);
+            if (clip != null) _voice.PlayOneShot(clip, hunting ? 1f : 0.6f);
+        }
+
         bool Active => GameManager.IsPlaying && !DeathSequence.Playing && Missions.CurrentLevel == levelIndex;
 
         void Update()
         {
             bool active = Active;
             if (_agent.isOnNavMesh) _agent.isStopped = !active || Current == State.Dormant || Current == State.Stunned;
-            if (_voice.clip != null && active && Current != State.Dormant) { if (!_voice.isPlaying) _voice.Play(); }
-            else if (_voice.isPlaying) _voice.Stop();
+            Voice(active && Current != State.Dormant);
             if (!active || _player == null) return;
 
             _stateTime += Time.deltaTime;

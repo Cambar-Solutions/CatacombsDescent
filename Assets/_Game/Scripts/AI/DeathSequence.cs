@@ -34,7 +34,7 @@ namespace CatacombsDescent
             var mover = GetComponent<CreativePlayer>();
             if (mover != null) mover.enabled = false;
             var cam = GetComponentInChildren<Camera>();
-            GameAudio.Sting(1f);
+            GameAudio.Scream(1f);
             CameraFeel.Shake(1f);
 
             if (cam != null)
