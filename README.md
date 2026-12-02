@@ -65,4 +65,4 @@ Mapa del código: [.kiro/steering/project-map.md](.kiro/steering/project-map.md)
 Erick Garcia Salgado · Isaac Jimenez Barcelata · Ximena Pulido Gutierrez · Angel Santiago Murga Arcos · Alicia Fernanda Ramirez Lopez · Jonathan Ocampo Flores
 
 ## Manual técnico
-Abre `docs/manual/index.html` en el navegador: explica cada módulo del juego (método, por qué, cómo se implementa, archivos y recursos). Funciona en celular.
+Abre `docs/manual/index.html` en el navegador: cada módulo muestra sus archivos y, por cada pieza, la pregunta, la respuesta corta y el código real con sus líneas. Tiene buscador y funciona en celular. Se regenera desde el código con `python tools\make-manual.py`.
