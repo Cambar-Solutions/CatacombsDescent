@@ -118,6 +118,14 @@ namespace CatacombsDescent.EditorTools
 
                 // --- Minimap, CC0 props, oil barrels, visible zombies ---
                 Check(Object.FindAnyObjectByType<Minimap>() != null, "Minimap present");
+                var mm = Object.FindAnyObjectByType<Minimap>();
+                if (mm != null)
+                {
+                    mm.SetFullOpen(true);
+                    for (int i = 0; i < 20; i++) yield return null;
+                    Check(mm.FullOpen, "M opens the full explored map");
+                    mm.SetFullOpen(false);
+                }
                 Check(Resources.Load<GameObject>("Props/wine_barrel_01") != null, "prop prefabs built in Resources/Props");
                 var barrels = Object.FindObjectsByType<OilBarrel>(FindObjectsSortMode.None);
                 Check(barrels.Length >= 2, $"oil barrels scattered (count={barrels.Length})");
