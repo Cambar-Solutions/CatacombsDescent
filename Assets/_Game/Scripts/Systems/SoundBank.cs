@@ -12,7 +12,9 @@ namespace CatacombsDescent
     {
         public const string StepsStone = "steps_stone", StepsDust = "steps_dust", Zombie = "zombie", Monster = "monster",
             Breath = "breath", Drip = "drip", BoneCrack = "bonecrack", Gate = "gate", Laugh = "laugh",
-            AmbienceCave = "ambience_cave", AmbienceHell = "ambience_hell";
+            AmbienceCave = "ambience_cave", AmbienceHell = "ambience_hell",
+            // Scarlett's voice (female, made by the team): breathing lives in "breath".
+            DeathCry = "deathcry";
 
         static readonly Dictionary<string, AudioClip[]> _cache = new Dictionary<string, AudioClip[]>();
 

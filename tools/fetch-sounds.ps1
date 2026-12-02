@@ -29,7 +29,8 @@ $map = [ordered]@{
     'steps_dust'    = @(Get-ChildItem $ogg -Filter 'Fantozzi-Sand*.ogg')
     'zombie'        = @(Get-ChildItem $mp3 -Filter 'Zombie_*.mp3')
     'monster'       = @(Get-ChildItem $mp3 -Filter 'Monster_*.mp3')
-    'breath'        = @(Get-ChildItem (Join-Path $mp3 'Breath Scared') -Filter '*.mp3')
+    # 'breath' and 'deathcry' are not downloaded: they are the team's female-voice
+    # versions (Scarlett), pitch-shifted from 'Breath Scared', committed as WAV.
     'drip'          = @(Get-ChildItem (Join-Path $mp3 'Bloop Drip') -Filter '*.mp3')
     'bonecrack'     = @(Get-ChildItem $mp3 -Filter 'Bonecrack_*.mp3')
     'gate'          = @(Get-ChildItem $mp3 -Filter 'Gate_Open_*.mp3')

@@ -360,6 +360,32 @@ HOW = {
          "Copia el aceite y la cordura actuales y las notas del diario.",
          "La guarda en la ranura activa. Al cargarla, el juego garantiza al menos 35 % de aceite y 60 % de cordura."],
         [("ActiveSlot", "ranura de la partida actual")]),
+    "Zonas seguras a mitad de nivel": (
+        ["Después de las misiones y antes de los zombis, Populate() decide cuántas zonas seguras lleva cada nivel según la dificultad.",
+         "Las reparte a lo largo del camino principal, entre el 25 % y el 82 % del recorrido (la cámara final la pone en la entrada).",
+         "Prefiere celdas de suelo con al menos 3 lados abiertos, fuera de la entrada, la salida y las celdas de misión; si no hay, relaja las reglas.",
+         "Protege un cuadro de 3×3 alrededor para que ningún zombi aparezca encima y construye el pedestal con su luz."],
+        [("CountFor", "Explorador 3 · Normal 2 · Descenso 1 (cámara final: 1)"),
+         ("separación", "al menos 4 celdas entre zonas seguras"), ("radius", "1.55 m: al entrar en ese radio se guarda")]),
+    "Qué guarda una zona segura": (
+        ["Primero guarda la partida normal del nivel (SaveSystem.Checkpoint).",
+         "Luego escribe un archivo aparte con la posición exacta, la semilla, el avance de cada objetivo y los objetos del diario.",
+         "Lo enlaza con la partida por la fecha (savedAt): si después bajas de nivel, la partida cambia y ese checkpoint ya no aplica.",
+         "La luz se vuelve más clara y aparece «Zona segura, progreso guardado»; no vuelve a guardar hasta 6 s después."],
+        [("save_N.checkpoint.json", "archivo junto a la partida en persistentDataPath"),
+         ("savedAt", "fecha que une el checkpoint con su partida")]),
+    "Volver a la zona segura": (
+        ["Al continuar, la escena se reconstruye con la misma semilla del checkpoint (ApplyPendingSeed).",
+         "LevelDirector aplica la partida normal (te deja en la entrada) y luego llama a Restore().",
+         "Restore() te teletransporta al pedestal, devuelve el avance con LevelMissions.Restore() y quita del nivel los objetos que ya habías recogido.",
+         "Durante 2.5 s el pedestal ignora al jugador para no guardar otra vez al aparecer."],
+        [("SuppressUntil", "2.5 s sin guardar tras aparecer"),
+         ("Completed", "Restore lo vuelve a lanzar: rejas y trampilla se abren solas")]),
+    "La voz de Scarlett": (
+        ["El grupo «breath» de Resources/Audio ahora trae 19 respiraciones con voz femenina.",
+         "GameAudio las usa igual que antes: más fuertes con cansancio y poca cordura.",
+         "Al morir, DeathSequence toca el grito de Scarlett (grupo «deathcry»); si no existiera, usa el grito sintetizado."],
+        [("breath", "19 WAV, tono +6/+7 semitonos sobre Breath Scared"), ("deathcry", "1 WAV")]),
 
     # ---------------------------------------------------------------- pruebas
     "Una comprobación": (

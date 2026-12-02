@@ -271,6 +271,7 @@ namespace CatacombsDescent
                 zoneName = LevelNames.Get(builder.Levels[level].Zone)
             };
             SaveSystem.Save(SaveSystem.DemoSlot, data);
+            CheckpointSystem.Clear(SaveSystem.DemoSlot);
             ContinueFrom(SaveSystem.DemoSlot, data);
         }
 
@@ -366,6 +367,7 @@ namespace CatacombsDescent
         /// <summary>Fresh run in <paramref name="slot"/>: writes the level-0 checkpoint, reloads, plays.</summary>
         static void StartNewGame(int slot)
         {
+            CheckpointSystem.Clear(slot);
             SaveSystem.ActiveSlot = slot;
             SaveSystem.Save(slot, new SaveData
             {

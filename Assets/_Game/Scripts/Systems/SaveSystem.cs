@@ -86,6 +86,7 @@ namespace CatacombsDescent
         {
             try { if (Exists(slot)) File.Delete(PathFor(slot)); }
             catch (Exception e) { Debug.LogWarning($"[SaveSystem] Could not delete slot {slot + 1}: {e.Message}"); }
+            CheckpointSystem.Clear(slot);
         }
 
         /// <summary>True if any slot has a save (enables "Continuar").</summary>

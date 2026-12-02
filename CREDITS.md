@@ -17,3 +17,6 @@
 - FREE Zombie Male AAB (Studio New Punch).
 - Free Female Zombie (AisenCorporation).
 - Zombie Monster Animations FREE (Kevin Iglesias).
+
+## Voz de Scarlett
+- Respiraciones (`Resources/Audio/breath`) y grito de muerte (`Resources/Audio/deathcry`): versiones femeninas hechas por el equipo, subiendo el tono +6/+7 semitonos de **Breath Scared** de la Horror Sound Effects Library (Little Robot Sound Factory, CC-BY 3.0). Son obras derivadas: se modificó el tono.

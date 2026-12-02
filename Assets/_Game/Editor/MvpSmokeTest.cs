@@ -64,6 +64,8 @@ namespace CatacombsDescent.EditorTools
             // Back up the slot the test writes to, restored in Finish().
             _slotPath = System.IO.Path.Combine(Application.persistentDataPath, $"save_{TestSlot + 1}.json");
             _slotBackup = System.IO.File.Exists(_slotPath) ? System.IO.File.ReadAllText(_slotPath) : null;
+            _ckPath = System.IO.Path.Combine(Application.persistentDataPath, $"save_{TestSlot + 1}.checkpoint.json");
+            _ckBackup = System.IO.File.Exists(_ckPath) ? System.IO.File.ReadAllText(_ckPath) : null;
 
             // Wait until we're actually in play mode.
             int guard = 0;
@@ -324,6 +326,44 @@ namespace CatacombsDescent.EditorTools
                     if (Journal.HasInstance)
                         foreach (var n in Journal.Instance.Notes) if (n.Title == pickedTitle) restored = true;
                     Check(restored, "Continue restores collected notes");
+
+                    // --- Mid-level checkpoints (team patch): count by difficulty, save, restore ---
+                    var marks = Object.FindObjectsByType<CheckpointMarker>(FindObjectsSortMode.None);
+                    var marks1 = new System.Collections.Generic.List<CheckpointMarker>();
+                    int marksBottom = 0;
+                    foreach (var mk in marks)
+                    {
+                        if (mk.levelIndex == 1) marks1.Add(mk);
+                        if (mk.levelIndex == builder.Levels.Count - 1) marksBottom++;
+                    }
+                    int wantMarks = CheckpointSystem.CountFor(Difficulty.Explorador);
+                    Check(marks1.Count == wantMarks && marksBottom == 1,
+                          $"checkpoints per level follow the difficulty (level 2: {marks1.Count}/{wantMarks}, final chamber: {marksBottom}/1)");
+                    bool zombieOnSafeZone = false;
+                    foreach (var z in Object.FindObjectsByType<Zombie>(FindObjectsSortMode.None))
+                        foreach (var mk in marks)
+                            if (z.levelIndex == mk.levelIndex && Vector3.Distance(z.transform.position, mk.transform.position) < builder.cellSize) zombieOnSafeZone = true;
+                    Check(!zombieOnSafeZone, "no zombie spawns on a safe zone");
+                    Check(SoundBank.Get(SoundBank.Breath).Length >= 19 && SoundBank.Get(SoundBank.DeathCry).Length == 1,
+                          "Scarlett's voice loads (19 breaths, 1 death cry)");
+                    if (marks1.Count > 0)
+                    {
+                        var mk = marks1[0];
+                        var m1c = Missions.For(1);
+                        var first = m1c.Objectives[0];
+                        m1c.Progress(first); m1c.Progress(first);
+                        CheckpointSystem.SaveAt(mk);
+                        var slotSave = SaveSystem.Load(TestSlot);
+                        var rec = slotSave != null ? CheckpointSystem.Matching(slotSave) : null;
+                        Check(rec != null && rec.level == 1 && rec.objectiveHave[0] == 2,
+                              $"walking into a safe zone saves the exact point and progress (have={rec?.objectiveHave?[0]})");
+                        first.Have = 0;
+                        DescentHatch.Teleport(player.transform, builder.Levels[1].EntranceWorld + new Vector3(1f, 1.2f, 1f));
+                        CheckpointSystem.Restore(slotSave, player.transform);
+                        yield return null;
+                        float dCk = rec != null ? Vector3.Distance(player.transform.position, new Vector3(rec.x, rec.y, rec.z)) : 99f;
+                        Check(dCk < 0.6f && first.Have == 2, $"loading puts you back on the checkpoint with its progress (d={dCk:F2} m, have={first.Have})");
+                    }
                     bool stillInWorld = false;
                     foreach (var note in Object.FindObjectsByType<FlamelNote>(FindObjectsSortMode.None))
                         if (note.title == pickedTitle) stillInWorld = true;
@@ -473,6 +513,7 @@ namespace CatacombsDescent.EditorTools
 
         const int TestSlot = 2;
         static string _slotPath, _slotBackup;
+        static string _ckPath, _ckBackup;
 
         static void Finish()
         {
@@ -485,6 +526,8 @@ namespace CatacombsDescent.EditorTools
                 }
             }
             catch (System.Exception e) { Debug.LogWarning("[MvpSmokeTest] could not restore save slot: " + e.Message); }
+            try { if (_ckBackup != null) System.IO.File.WriteAllText(_ckPath, _ckBackup); else CheckpointSystem.Clear(TestSlot); }
+            catch (System.Exception e) { Debug.LogWarning("[MvpSmokeTest] could not restore checkpoint sidecar: " + e.Message); }
 
             Check(_errorCount == 0, $"no exceptions during run (errors={_errorCount})");
             bool pass = _passFailOnly;

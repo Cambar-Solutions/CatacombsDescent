@@ -38,6 +38,8 @@ Todo en `Assets/_Game/`. Namespace `CatacombsDescent`. Sin assets externos salvo
 | Audio (`GameAudio.Sting/Scream/Rumble/At`, pasos, respiración, ambiente, lamentos, música) | `Systems/GameAudio.cs`; grabaciones en `Resources/Audio/<grupo>` vía `Systems/SoundBank.cs` (`tools/fetch-sounds.ps1`, créditos en `CREDITS.md`) |
 | Sustos y tensión (latido) | `Scares/ScareDirector.cs` (`Play(ScareKind)`), `Scares/TensionFx.cs` |
 | Guardado / opciones / dificultad | `Systems/SaveSystem.cs`, `Systems/GameSettings.cs` |
+| Zonas seguras a mitad de nivel (cantidad por dificultad, guardar/restaurar) | `Systems/CheckpointSystem.cs`, `CheckpointMarker.cs`, `CheckpointRecord.cs`; `LevelMissions.Restore` |
+| Voz de Scarlett (respiración, grito de muerte) | `Resources/Audio/breath`, `Resources/Audio/deathcry`; `DeathSequence.Run` |
 | Menús, splash, opciones | `Systems/GameUI.cs` |
 
 ## Herramientas (`tools/unity.ps1`)

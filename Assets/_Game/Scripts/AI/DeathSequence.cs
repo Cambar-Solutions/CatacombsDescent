@@ -34,7 +34,8 @@ namespace CatacombsDescent
             var mover = GetComponent<CreativePlayer>();
             if (mover != null) mover.enabled = false;
             var cam = GetComponentInChildren<Camera>();
-            GameAudio.Scream(1f);
+            // Scarlett's own cry; the synthesised scream only if the clip is missing.
+            if (!SoundBank.PlayAt(SoundBank.DeathCry, transform.position + Vector3.up * 1.4f, 1f)) GameAudio.Scream(1f);
             CameraFeel.Shake(1f);
 
             if (cam != null)

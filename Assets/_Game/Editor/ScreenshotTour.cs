@@ -146,6 +146,7 @@ namespace CatacombsDescent.EditorTools
                 (Object.FindAnyObjectByType<Telephone>(), "m_phone"),
                 (Object.FindAnyObjectByType<OilBarrel>(), "p_barrel"),
                 (Object.FindAnyObjectByType<CandleFlicker>(), "p_candle"),
+                (Object.FindAnyObjectByType<CheckpointMarker>(), "p_checkpoint"),
             })
             {
                 if (target == null) continue;

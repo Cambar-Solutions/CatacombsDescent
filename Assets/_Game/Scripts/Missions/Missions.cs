@@ -49,6 +49,22 @@ namespace CatacombsDescent
         {
             get { foreach (var o in Objectives) if (!o.Done) return o; return null; }
         }
+
+        /// <summary>
+        /// Put back the progress saved at a checkpoint. Objectives that become
+        /// done raise <see cref="Completed"/> again, so their gates and the hatch open.
+        /// </summary>
+        public void Restore(int[] have)
+        {
+            if (have == null) return;
+            for (int i = 0; i < Objectives.Count && i < have.Length; i++)
+            {
+                var o = Objectives[i];
+                bool wasDone = o.Done;
+                o.Have = Mathf.Clamp(have[i], 0, o.Need);
+                if (!wasDone && o.Done) Completed?.Invoke(o);
+            }
+        }
     }
 
     /// <summary>Registry of every level's missions for the current run.</summary>

@@ -73,6 +73,7 @@ namespace CatacombsDescent
             SaveSystem.Pending = null;
             if (save != null) GameSettings.Current = (Difficulty)Mathf.Clamp(save.difficulty, 0, 2);
             GameSettings.Apply();
+            CheckpointSystem.Populate(builder); // before the zombies: none spawn on a safe zone
             ZombieDirector.Populate(builder); // after the difficulty is known
             GameManager.OnStateChanged += OnGameState;
             if (save != null && player != null) ApplySave(save, player.transform);
@@ -120,6 +121,7 @@ namespace CatacombsDescent
                 if (collected.Contains("Reliquia: " + relic.title)) Destroy(relic.gameObject);
 
             HudMessage.Show(LevelNames.Get(builder.Levels[level].Zone), 4f);
+            CheckpointSystem.Restore(save, player); // mid-level safe zone, if this save has one
         }
 
         void Populate()

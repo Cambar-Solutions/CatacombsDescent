@@ -109,6 +109,7 @@ namespace CatacombsDescent
 
         public void Build()
         {
+            CheckpointSystem.ApplyPendingSeed(this); // a checkpoint rebuilds the layout it was saved in
             Clear();
             FaceSpots.Clear();
             Levels.Clear();
